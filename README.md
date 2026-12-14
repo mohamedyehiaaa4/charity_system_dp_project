@@ -3,7 +3,7 @@
 Food donation system for CSE336 (Software Design Patterns).
 
 - Needs JDK 17 or 21 and Maven 3.9+
-- Build and test: `mvn test`
+- Build: `mvn compile`
 - Start the GUI: `mvn javafx:run`, or run `com.fooddonation.app.Launcher` in IntelliJ. Sign in with `coordinator@fooddonation.org`, or register a donor
 - Docs: [requirements](docs/requirements/), [Phase 1 decisions](docs/phase1/contracts.md), [class diagrams](docs/diagrams/)
 
