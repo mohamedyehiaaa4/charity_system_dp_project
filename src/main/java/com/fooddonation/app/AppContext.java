@@ -1,5 +1,27 @@
 package com.fooddonation.app;
 
+import com.fooddonation.command.CommandInvoker;
+import com.fooddonation.facade.DonationFacade;
+import com.fooddonation.facade.EventFacade;
+import com.fooddonation.model.payment.PaymentMethod;
+import com.fooddonation.payment.CheckPaymentAdapter;
+import com.fooddonation.payment.OnlinePaymentAdapter;
+import com.fooddonation.payment.external.CheckClearingService;
+import com.fooddonation.payment.external.FakeBankApi;
+import com.fooddonation.persistence.BeneficiaryRepository;
+import com.fooddonation.persistence.CommandLogRepository;
+import com.fooddonation.persistence.EventRepository;
+import com.fooddonation.persistence.PaymentRepository;
+import com.fooddonation.persistence.VolunteerRepository;
+import com.fooddonation.proxy.AdminServiceProxy;
+import com.fooddonation.proxy.DonationServiceProxy;
+import com.fooddonation.service.BeneficiaryService;
+import com.fooddonation.service.DonationOperations;
+import com.fooddonation.service.EventService;
+import com.fooddonation.service.PaymentService;
+import com.fooddonation.service.UserAdminService;
+import com.fooddonation.service.UserAdministration;
+import com.fooddonation.service.VolunteerService;
 import com.fooddonation.service.donationevent.CoordinatorDashboardObserver;
 import com.fooddonation.service.donationevent.DonorNotificationObserver;
 import com.fooddonation.service.donationevent.ReceiptObserver;
@@ -41,6 +63,18 @@ public class AppContext implements AutoCloseable {
     private final LookupService lookupService;
     private final ExpiryScheduler scheduler;
     private final DonationFactory factory;
+    private final Clock clock;
+
+    // Phase 2
+    private final DonationOperations donationOperations;
+    private final BeneficiaryService beneficiaries;
+    private final VolunteerService volunteers;
+    private final EventService events;
+    private final PaymentService payments;
+    private final UserAdministration userAdmin;
+    private final CommandInvoker commands;
+    private final DonationFacade donationFacade;
+    private final EventFacade eventFacade;
 
     public AppContext(AppConfig config) {
         db = DatabaseConnection.getInstance();
@@ -58,7 +92,7 @@ public class AppContext implements AutoCloseable {
                 ChannelType.EMAIL, new EmailNotification(config.emailLog()),
                 ChannelType.SMS, new SmsNotification(config.smsLog())));
 
-        Clock clock = Clock.system(config.timezone());
+        clock = Clock.system(config.timezone());
         donationService = new DonationService(factory, donations, lookups, users,
                 clock, config.expiryWarningWindow());
         receipts = new ReceiptService(donations, clock);
@@ -70,6 +104,19 @@ public class AppContext implements AutoCloseable {
         donationService.attach(new ReceiptObserver(receipts, notifications));
 
         scheduler = new ExpiryScheduler(donationService, config.expiryCheckPeriod());
+
+        // Phase 2. Screens use the proxies and facades, never the real subjects behind them.
+        donationOperations = new DonationServiceProxy(donationService);
+        beneficiaries = new BeneficiaryService(new BeneficiaryRepository(db), donations, clock);
+        volunteers = new VolunteerService(new VolunteerRepository(db, users), users, notifications, clock);
+        events = new EventService(new EventRepository(db), clock);
+        payments = new PaymentService(new PaymentRepository(db), Map.of(
+                PaymentMethod.ONLINE, new OnlinePaymentAdapter(new FakeBankApi()),
+                PaymentMethod.CHECK, new CheckPaymentAdapter(new CheckClearingService())), clock);
+        userAdmin = new AdminServiceProxy(new UserAdminService(users));
+        commands = new CommandInvoker(new CommandLogRepository(db), clock);
+        donationFacade = new DonationFacade(donationOperations, payments, receipts);
+        eventFacade = new EventFacade(events, notifications);
     }
 
     /** Starts the background expiry checks. */
@@ -126,5 +173,45 @@ public class AppContext implements AutoCloseable {
 
     public ExpiryScheduler getScheduler() {
         return scheduler;
+    }
+
+    public Clock getClock() {
+        return clock;
+    }
+
+    public DonationOperations getDonationOperations() {
+        return donationOperations;
+    }
+
+    public BeneficiaryService getBeneficiaries() {
+        return beneficiaries;
+    }
+
+    public VolunteerService getVolunteers() {
+        return volunteers;
+    }
+
+    public EventService getEvents() {
+        return events;
+    }
+
+    public PaymentService getPayments() {
+        return payments;
+    }
+
+    public UserAdministration getUserAdmin() {
+        return userAdmin;
+    }
+
+    public CommandInvoker getCommands() {
+        return commands;
+    }
+
+    public DonationFacade getDonationFacade() {
+        return donationFacade;
+    }
+
+    public EventFacade getEventFacade() {
+        return eventFacade;
     }
 }

@@ -11,6 +11,8 @@ public abstract class User {
     private String address;
     private Role role;
     private ChannelType preferredChannel;
+    /** ADM-1: a deactivated user can't sign in. */
+    private boolean active = true;
 
     protected User(Role role) {
         this.role = role;
@@ -84,5 +86,13 @@ public abstract class User {
 
     public void setPreferredChannel(ChannelType preferredChannel) {
         this.preferredChannel = preferredChannel;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

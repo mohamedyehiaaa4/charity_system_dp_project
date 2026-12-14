@@ -1,6 +1,5 @@
 package com.fooddonation.controller;
 
-import com.fooddonation.model.user.Role;
 import com.fooddonation.model.user.User;
 import com.fooddonation.service.AuthService;
 import com.fooddonation.view.Controls;
@@ -35,7 +34,12 @@ public class LoginController {
             return;
         }
         session.signIn(user.get());
-        navigator.show(user.get().getRole() == Role.COORDINATOR ? View.COORDINATOR_PANEL : View.DONOR_PANEL);
+        navigator.show(switch (user.get().getRole()) {
+            case DONOR -> View.DONOR_PANEL;
+            case COORDINATOR -> View.COORDINATOR_PANEL;
+            case VOLUNTEER -> View.VOLUNTEER_PANEL;
+            case ADMIN -> View.ADMIN_PANEL;
+        });
     }
 
     @FXML

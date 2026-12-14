@@ -9,6 +9,7 @@ import java.util.Map;
 public class DonorPanelController extends PanelController {
     @FXML private Tab submitTab;
     @FXML private Tab donationsTab;
+    @FXML private Tab eventsTab;
     @FXML private Tab inboxTab;
     @FXML private Tab logTab;
     @FXML private Tab profileTab;
@@ -16,6 +17,7 @@ public class DonorPanelController extends PanelController {
     // filled by FXMLLoader from the fx:include ids ("submit" -> submitController)
     @FXML private SubmitDonationController submitController;
     @FXML private MyDonationsController donationsController;
+    @FXML private MyEventsController eventsController;
     @FXML private InboxController inboxController;
     @FXML private MessageLogController logController;
     @FXML private ProfileController profileController;
@@ -26,7 +28,7 @@ public class DonorPanelController extends PanelController {
 
     @Override
     protected Map<Tab, Refreshable> tabControllers() {
-        return Map.of(submitTab, submitController, donationsTab, donationsController,
+        return Map.of(submitTab, submitController, donationsTab, donationsController, eventsTab, eventsController,
                 inboxTab, inboxController, logTab, logController, profileTab, profileController);
     }
 

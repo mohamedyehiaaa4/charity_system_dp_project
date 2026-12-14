@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Placeholder page. Replace the content; keep fx:controller. -->
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.fooddonation.controller.VolunteerHoursController" styleClass="page" spacing="12">
+    <VBox spacing="2">
+        <Label text="Hours &amp; certificate" styleClass="page-title"/>
+        <Label text="VOL-3 · Owner: Ezz · Coming in Phase 2." styleClass="muted"/>
+    </VBox>
+</VBox>

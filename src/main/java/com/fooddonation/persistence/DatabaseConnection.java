@@ -57,6 +57,19 @@ public class DatabaseConnection {
         if (isNewDatabase()) {
             runSqlFile("/seed.sql");
         }
+        // Phase 2 accounts (admin, sample volunteer), also added to databases made in Phase 1
+        if (!hasAdmin()) {
+            runSqlFile("/seed-phase2.sql");
+        }
+    }
+
+    private boolean hasAdmin() {
+        try (Statement st = getConnection().createStatement();
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM users WHERE role = 'ADMIN'")) {
+            return rs.getInt(1) > 0;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not check the users table", e);
+        }
     }
 
     /** No users yet means the database was just created; every used database has at least the coordinator. */
@@ -72,6 +85,11 @@ public class DatabaseConnection {
     public synchronized void reset() {
         try (Statement st = getConnection().createStatement()) {
             // donations first, because it points to the other tables
+            // children before parents, because foreign keys are on
+            for (String table : List.of("command_log", "payments", "event_registrations", "charity_events",
+                    "distributions", "beneficiaries", "volunteer_hours", "assignments", "volunteer_profiles")) {
+                st.execute("DROP TABLE IF EXISTS " + table);
+            }
             st.execute("DROP TABLE IF EXISTS donations");
             st.execute("DROP TABLE IF EXISTS users");
             st.execute("DROP TABLE IF EXISTS food_categories");
@@ -100,21 +118,27 @@ public class DatabaseConnection {
      * CREATE TABLE IF NOT EXISTS leaves an older database file as it was, so columns added
      * to schema.sql later are added here instead of making everyone delete their database.
      */
+    // Brings a database made by an older version up to date. New columns on old tables go here.
     private void addMissingColumns() {
+        addMissingColumn("donations", "food_name", "TEXT");
+        addMissingColumn("donations", "pickup_address", "TEXT");
+        addMissingColumn("users", "active", "INTEGER NOT NULL DEFAULT 1");
+        addMissingColumn("users", "password_hash", "TEXT");
+    }
+
+    private void addMissingColumn(String table, String column, String definition) {
         Set<String> columns = new HashSet<>();
         try (Statement st = getConnection().createStatement()) {
-            try (ResultSet rs = st.executeQuery("PRAGMA table_info(donations)")) {
+            try (ResultSet rs = st.executeQuery("PRAGMA table_info(" + table + ")")) {
                 while (rs.next()) {
                     columns.add(rs.getString("name"));
                 }
             }
-            for (String column : List.of("food_name", "pickup_address")) {
-                if (!columns.contains(column)) {
-                    st.execute("ALTER TABLE donations ADD COLUMN " + column + " TEXT");
-                }
+            if (!columns.contains(column)) {
+                st.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Could not update the donations table", e);
+            throw new IllegalStateException("Could not update the " + table + " table", e);
         }
     }
 

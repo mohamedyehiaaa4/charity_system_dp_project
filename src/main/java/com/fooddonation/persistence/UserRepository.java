@@ -1,10 +1,12 @@
 package com.fooddonation.persistence;
 
+import com.fooddonation.model.user.Admin;
 import com.fooddonation.model.user.Coordinator;
 import com.fooddonation.model.user.Donor;
 import com.fooddonation.model.user.DonorType;
 import com.fooddonation.model.user.Role;
 import com.fooddonation.model.user.User;
+import com.fooddonation.model.user.Volunteer;
 import com.fooddonation.notification.ChannelType;
 
 import java.sql.PreparedStatement;
@@ -21,8 +23,8 @@ public class UserRepository {
     }
 
     public User save(User user) {
-        String sql = "INSERT INTO users (name, email, phone, address, role, donor_type, preferred_channel) "
-        + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO users (name, email, phone, address, role, donor_type, preferred_channel, active) "
+        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
         synchronized (db) {
             try (PreparedStatement statement = db.getConnection().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -33,6 +35,7 @@ public class UserRepository {
                 statement.setString(5, user.getRole().name());
                 statement.setString(6, donorTypeName(user));
                 statement.setString(7, user.getPreferredChannel().name());
+                statement.setInt(8, user.isActive() ? 1 : 0);
                 statement.executeUpdate();
 
                 try (ResultSet keys = statement.getGeneratedKeys()) {
@@ -74,7 +77,7 @@ public class UserRepository {
 
     public void update(User user) {
         String sql = "UPDATE users SET name = ?, email = ?, phone = ?, address = ?, donor_type = ?, "
-        + "preferred_channel = ? WHERE id = ?";
+        + "preferred_channel = ?, active = ? WHERE id = ?";
 
         synchronized (db) {
             try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
@@ -84,7 +87,8 @@ public class UserRepository {
                 statement.setString(4, user.getAddress());
                 statement.setString(5, donorTypeName(user));
                 statement.setString(6, user.getPreferredChannel().name());
-                statement.setLong(7, user.getId());
+                statement.setInt(7, user.isActive() ? 1 : 0);
+                statement.setLong(8, user.getId());
                 statement.executeUpdate();
             } catch (SQLException e) {
                 throw new IllegalStateException("Could not update user " + user.getId(), e);
@@ -97,21 +101,24 @@ public class UserRepository {
     }
 
     private User toUser(ResultSet row) throws SQLException {
-        User user;
-
-        if (Role.valueOf(row.getString("role")) == Role.COORDINATOR) {
-            user = new Coordinator();
-        } else {
-            Donor donor = new Donor();
-            donor.setDonorType(DonorType.valueOf(row.getString("donor_type")));
-            user = donor;
-        }
+        User user = switch (Role.valueOf(row.getString("role"))) {
+            case COORDINATOR -> new Coordinator();
+            case ADMIN -> new Admin();
+            // skills and availability live in volunteer_profiles; VolunteerRepository loads them
+            case VOLUNTEER -> new Volunteer();
+            case DONOR -> {
+                Donor donor = new Donor();
+                donor.setDonorType(DonorType.valueOf(row.getString("donor_type")));
+                yield donor;
+            }
+        };
         user.setId(row.getLong("id"));
         user.setName(row.getString("name"));
         user.setEmail(row.getString("email"));
         user.setPhone(row.getString("phone"));
         user.setAddress(row.getString("address"));
         user.setPreferredChannel(ChannelType.valueOf(row.getString("preferred_channel")));
+        user.setActive(row.getInt("active") == 1);
 
         return user;
     }

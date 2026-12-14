@@ -35,6 +35,9 @@
             <Tab fx:id="donationsTab" text="My donations">
                 <fx:include fx:id="donations" source="my-donations.fxml"/>
             </Tab>
+            <Tab fx:id="eventsTab" text="Events">
+                <fx:include fx:id="events" source="my-events.fxml"/>
+            </Tab>
             <Tab fx:id="inboxTab" text="Inbox">
                 <fx:include fx:id="inbox" source="inbox.fxml"/>
             </Tab>

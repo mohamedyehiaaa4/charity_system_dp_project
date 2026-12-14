@@ -9,12 +9,20 @@ import java.util.Map;
 public class CoordinatorPanelController extends PanelController {
     @FXML private Tab reviewTab;
     @FXML private Tab lookupsTab;
+    @FXML private Tab beneficiariesTab;
+    @FXML private Tab volunteersTab;
+    @FXML private Tab eventsTab;
+    @FXML private Tab paymentsTab;
     @FXML private Tab inboxTab;
     @FXML private Tab logTab;
     @FXML private Tab profileTab;
 
     @FXML private ReviewDonationsController reviewController;
     @FXML private LookupTablesController lookupsController;
+    @FXML private BeneficiariesController beneficiariesController;
+    @FXML private VolunteerAssignmentsController volunteersController;
+    @FXML private EventsController eventsController;
+    @FXML private PaymentsController paymentsController;
     @FXML private InboxController inboxController;
     @FXML private MessageLogController logController;
     @FXML private ProfileController profileController;
@@ -25,7 +33,9 @@ public class CoordinatorPanelController extends PanelController {
 
     @Override
     protected Map<Tab, Refreshable> tabControllers() {
-        return Map.of(reviewTab, reviewController, lookupsTab, lookupsController, inboxTab, inboxController,
-                logTab, logController, profileTab, profileController);
+        return Map.of(reviewTab, reviewController, lookupsTab, lookupsController,
+                beneficiariesTab, beneficiariesController, volunteersTab, volunteersController,
+                eventsTab, eventsController, paymentsTab, paymentsController,
+                inboxTab, inboxController, logTab, logController, profileTab, profileController);
     }
 }

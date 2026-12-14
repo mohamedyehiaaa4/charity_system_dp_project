@@ -32,7 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Observer pattern: the Subject. Runs the donation lifecycle and tells every attached
  * observer about it, without knowing who they are or how they notify people.
  */
-public class DonationService implements DonationSubject {
+public class DonationService implements DonationSubject, DonationOperations {
     private final DonationFactory factory;
     private final DonationRepository donations;
     private final LookupRepository lookups;

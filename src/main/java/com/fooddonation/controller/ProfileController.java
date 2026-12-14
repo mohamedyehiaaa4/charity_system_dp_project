@@ -1,9 +1,11 @@
 package com.fooddonation.controller;
 
+import com.fooddonation.model.user.Admin;
 import com.fooddonation.model.user.Coordinator;
 import com.fooddonation.model.user.Donor;
 import com.fooddonation.model.user.DonorType;
 import com.fooddonation.model.user.User;
+import com.fooddonation.model.user.Volunteer;
 import com.fooddonation.notification.ChannelType;
 import com.fooddonation.service.AuthService;
 import com.fooddonation.view.Controls;
@@ -77,10 +79,18 @@ public class ProfileController implements Refreshable {
             Donor donor = new Donor();
             donor.setDonorType(donorTypeBox.getValue());
             copy = donor;
+        } else if (user instanceof Volunteer volunteer) {
+            Volunteer copyVolunteer = new Volunteer();
+            copyVolunteer.setSkills(volunteer.getSkills());
+            copyVolunteer.setAvailability(volunteer.getAvailability());
+            copy = copyVolunteer;
+        } else if (user instanceof Admin) {
+            copy = new Admin();
         } else {
             copy = new Coordinator();
         }
         copy.setId(user.getId());
+        copy.setActive(user.isActive());
         copy.setName(nameField.getText());
         copy.setEmail(emailField.getText());
         copy.setPhone(phoneField.getText());

@@ -35,6 +35,18 @@
             <Tab fx:id="lookupsTab" text="Lookup tables">
                 <fx:include fx:id="lookups" source="lookup-tables.fxml"/>
             </Tab>
+            <Tab fx:id="beneficiariesTab" text="Beneficiaries">
+                <fx:include fx:id="beneficiaries" source="beneficiaries.fxml"/>
+            </Tab>
+            <Tab fx:id="volunteersTab" text="Volunteers">
+                <fx:include fx:id="volunteers" source="volunteer-assignments.fxml"/>
+            </Tab>
+            <Tab fx:id="eventsTab" text="Events">
+                <fx:include fx:id="events" source="events.fxml"/>
+            </Tab>
+            <Tab fx:id="paymentsTab" text="Payments">
+                <fx:include fx:id="payments" source="payments.fxml"/>
+            </Tab>
             <Tab fx:id="inboxTab" text="Inbox">
                 <fx:include fx:id="inbox" source="inbox.fxml"/>
             </Tab>

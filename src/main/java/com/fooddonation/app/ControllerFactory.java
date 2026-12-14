@@ -1,18 +1,29 @@
 package com.fooddonation.app;
 
+import com.fooddonation.controller.AdminPanelController;
+import com.fooddonation.controller.AuditLogController;
+import com.fooddonation.controller.BeneficiariesController;
 import com.fooddonation.controller.CoordinatorPanelController;
 import com.fooddonation.controller.DonorPanelController;
+import com.fooddonation.controller.EventsController;
 import com.fooddonation.controller.InboxController;
 import com.fooddonation.controller.LoginController;
 import com.fooddonation.controller.LookupTablesController;
 import com.fooddonation.controller.MessageLogController;
 import com.fooddonation.controller.MyDonationsController;
+import com.fooddonation.controller.MyEventsController;
+import com.fooddonation.controller.MyTasksController;
 import com.fooddonation.controller.Navigator;
+import com.fooddonation.controller.PaymentsController;
 import com.fooddonation.controller.ProfileController;
 import com.fooddonation.controller.RegisterController;
 import com.fooddonation.controller.ReviewDonationsController;
 import com.fooddonation.controller.Session;
 import com.fooddonation.controller.SubmitDonationController;
+import com.fooddonation.controller.UserManagementController;
+import com.fooddonation.controller.VolunteerAssignmentsController;
+import com.fooddonation.controller.VolunteerHoursController;
+import com.fooddonation.controller.VolunteerPanelController;
 import javafx.util.Callback;
 
 import java.util.HashMap;
@@ -46,6 +57,27 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
                 () -> new LookupTablesController(app.getLookupService(), session));
         controllers.put(MessageLogController.class,
                 () -> new MessageLogController(config.emailLog(), config.smsLog(), session));
+
+        // Phase 2 pages
+        controllers.put(BeneficiariesController.class,
+                () -> new BeneficiariesController(app.getBeneficiaries(), session));
+        controllers.put(VolunteerAssignmentsController.class,
+                () -> new VolunteerAssignmentsController(app.getVolunteers(), app.getDonationOperations(), session));
+        controllers.put(EventsController.class,
+                () -> new EventsController(app.getEvents(), app.getEventFacade(), session));
+        controllers.put(PaymentsController.class, () -> new PaymentsController(app.getPayments(), session));
+        controllers.put(MyEventsController.class,
+                () -> new MyEventsController(app.getEvents(), app.getEventFacade(), session));
+
+        controllers.put(VolunteerPanelController.class, () -> new VolunteerPanelController(session, navigator));
+        controllers.put(MyTasksController.class, () -> new MyTasksController(app.getVolunteers(), session));
+        controllers.put(VolunteerHoursController.class,
+                () -> new VolunteerHoursController(app.getVolunteers(), session));
+
+        controllers.put(AdminPanelController.class, () -> new AdminPanelController(session, navigator));
+        controllers.put(UserManagementController.class,
+                () -> new UserManagementController(app.getUserAdmin(), session));
+        controllers.put(AuditLogController.class, () -> new AuditLogController(app.getCommands(), session));
     }
 
     @Override

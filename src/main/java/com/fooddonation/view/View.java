@@ -5,7 +5,9 @@ public enum View {
     LOGIN("login.fxml", "Sign in"),
     REGISTER("register.fxml", "Register as a donor"),
     DONOR_PANEL("donor-panel.fxml", "Donor control panel"),
-    COORDINATOR_PANEL("coordinator-panel.fxml", "Coordinator dashboard");
+    COORDINATOR_PANEL("coordinator-panel.fxml", "Coordinator dashboard"),
+    VOLUNTEER_PANEL("volunteer-panel.fxml", "Volunteer panel"),
+    ADMIN_PANEL("admin-panel.fxml", "Admin panel");
 
     private final String fxml;
     private final String title;
