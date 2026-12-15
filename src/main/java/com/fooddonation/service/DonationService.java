@@ -167,7 +167,11 @@ public class DonationService implements DonationSubject, DonationOperations {
         // the repository only updates the database, so keep our copy in step before telling anyone
         donation.setStatus(next);
         donation.setRejectionReason(reason);
-        fire(to.equals(DonationStatus.REJECTED) ? DonationEventType.DONATION_REJECTED : DonationEventType.STATUS_CHANGED, donation);
+        fire(switch (to) {
+            case DonationStatus.APPROVED -> DonationEventType.DONATION_APPROVED;
+            case DonationStatus.REJECTED -> DonationEventType.DONATION_REJECTED;
+            default -> DonationEventType.STATUS_CHANGED;
+        }, donation);
     }
 
     private boolean isNearExpiry(Donation donation, LocalDateTime now) {
