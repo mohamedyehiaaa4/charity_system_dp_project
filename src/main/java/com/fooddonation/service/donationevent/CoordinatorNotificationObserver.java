@@ -5,12 +5,12 @@ import com.fooddonation.notification.NotificationService;
 import com.fooddonation.persistence.UserRepository;
 
 /** Tells the coordinator about new donations and donations near expiry. */
-public class CoordinatorDashboardObserver implements DonationObserver {
+public class CoordinatorNotificationObserver implements DonationObserver {
     private final NotificationService notifications;
     private final UserRepository users;
     private final String coordinatorEmail;
 
-    public CoordinatorDashboardObserver(NotificationService notifications, UserRepository users,
+    public CoordinatorNotificationObserver(NotificationService notifications, UserRepository users,
                                         String coordinatorEmail) {
         this.notifications = notifications;
         this.users = users;
