@@ -17,7 +17,7 @@ public class VolunteerNotificationObserver implements DonationObserver {
 
     @Override
     public void update(DonationEvent event) {
-        if (event.getType() != EventType.DONATION_SUBMITTED) {
+        if (event.getType() != DonationEventType.DONATION_SUBMITTED) {
             return;
         }
         for (Recipient volunteer : volunteers) {

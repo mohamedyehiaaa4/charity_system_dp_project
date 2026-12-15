@@ -19,7 +19,7 @@ public class CoordinatorDashboardObserver implements DonationObserver {
 
     @Override
     public void update(DonationEvent event) {
-        if (event.getType() != EventType.DONATION_SUBMITTED && event.getType() != EventType.NEAR_EXPIRY) {
+        if (event.getType() != DonationEventType.DONATION_SUBMITTED && event.getType() != DonationEventType.NEAR_EXPIRY) {
             return;
         }
         // looked up each time so a changed notification preference is used straight away

@@ -4,7 +4,7 @@ import com.fooddonation.model.donation.addon.AddOn;
 import com.fooddonation.service.donationevent.DonationEvent;
 import com.fooddonation.service.donationevent.DonationObserver;
 import com.fooddonation.service.donationevent.DonationSubject;
-import com.fooddonation.service.donationevent.EventType;
+import com.fooddonation.service.donationevent.DonationEventType;
 import com.fooddonation.service.donationevent.MessageTemplates;
 import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.DonationFactory;
@@ -101,7 +101,7 @@ public class DonationService implements DonationSubject, DonationOperations {
         donation.setStatus(status(DonationStatus.SUBMITTED));
         donation.setCreatedAt(LocalDateTime.now(clock));
         Donation saved = donations.save(donation);
-        fire(EventType.DONATION_SUBMITTED, saved);
+        fire(DonationEventType.DONATION_SUBMITTED, saved);
         return saved;
     }
 
@@ -147,7 +147,7 @@ public class DonationService implements DonationSubject, DonationOperations {
         for (Donation donation : donations.findAll()) {
             if (isNearExpiry(donation, now) && warned.add(donation.getId())) {
                 newlyWarned.add(donation);
-                fire(EventType.NEAR_EXPIRY, donation);
+                fire(DonationEventType.NEAR_EXPIRY, donation);
             }
         }
         return newlyWarned;
@@ -167,7 +167,7 @@ public class DonationService implements DonationSubject, DonationOperations {
         // the repository only updates the database, so keep our copy in step before telling anyone
         donation.setStatus(next);
         donation.setRejectionReason(reason);
-        fire(to.equals(DonationStatus.REJECTED) ? EventType.DONATION_REJECTED : EventType.STATUS_CHANGED, donation);
+        fire(to.equals(DonationStatus.REJECTED) ? DonationEventType.DONATION_REJECTED : DonationEventType.STATUS_CHANGED, donation);
     }
 
     private boolean isNearExpiry(Donation donation, LocalDateTime now) {
@@ -188,7 +188,7 @@ public class DonationService implements DonationSubject, DonationOperations {
                 .orElseThrow(() -> new IllegalStateException("Missing system status " + name));
     }
 
-    private void fire(EventType type, Donation donation) {
+    private void fire(DonationEventType type, Donation donation) {
         notifyObservers(new DonationEvent(type, donation, MessageTemplates.message(type, donation),
                 LocalDateTime.now(clock)));
     }

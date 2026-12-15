@@ -8,7 +8,7 @@ public final class MessageTemplates {
     private MessageTemplates() {
     }
 
-    public static String subject(EventType type) {
+    public static String subject(DonationEventType type) {
         return switch (type) {
             case DONATION_SUBMITTED -> "New donation submitted";
             case STATUS_CHANGED -> "Donation status changed";
@@ -17,7 +17,7 @@ public final class MessageTemplates {
         };
     }
 
-    public static String message(EventType type, Donation donation) {
+    public static String message(DonationEventType type, Donation donation) {
         String what = "Donation #" + donation.getId() + " (" + donation.getDescription() + ")";
         return switch (type) {
             case DONATION_SUBMITTED -> what + " was submitted by " + donation.getDonor().getName() + ".";

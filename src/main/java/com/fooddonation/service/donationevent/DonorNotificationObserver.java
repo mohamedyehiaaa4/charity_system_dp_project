@@ -12,7 +12,7 @@ public class DonorNotificationObserver implements DonationObserver {
 
     @Override
     public void update(DonationEvent event) {
-        if (event.getType() == EventType.STATUS_CHANGED || event.getType() == EventType.DONATION_REJECTED) {
+        if (event.getType() == DonationEventType.STATUS_CHANGED || event.getType() == DonationEventType.DONATION_REJECTED) {
             notifications.notifyByPreference(event.getDonation().getDonor().toRecipient(),
                     MessageTemplates.subject(event.getType()), event.getMessage());
         }

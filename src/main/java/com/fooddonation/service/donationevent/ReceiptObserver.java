@@ -17,7 +17,7 @@ public class ReceiptObserver implements DonationObserver {
 
     @Override
     public void update(DonationEvent event) {
-        if (event.getType() == EventType.STATUS_CHANGED
+        if (event.getType() == DonationEventType.STATUS_CHANGED
                 && DonationStatus.APPROVED.equals(event.getDonation().getStatus().getName())) {
             DonationReceipt receipt = receipts.receiptFor(event.getDonation());
             notifications.notifyByPreference(event.getDonation().getDonor().toRecipient(),
