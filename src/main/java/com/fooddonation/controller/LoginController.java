@@ -6,9 +6,8 @@ import com.fooddonation.view.Controls;
 import com.fooddonation.view.View;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-
-import java.util.Optional;
 
 /** Sign in by email. */
 public class LoginController {
@@ -18,6 +17,7 @@ public class LoginController {
 
     @FXML private TextField emailField;
     @FXML private Label message;
+    @FXML private PasswordField passwordField;
 
     public LoginController(AuthService auth, Session session, Navigator navigator) {
         this.auth = auth;
@@ -27,20 +27,20 @@ public class LoginController {
 
     @FXML
     private void signIn() {
-        Optional<User> user = auth.login(emailField.getText());
-        if (user.isEmpty()) {
-            Controls.error(message, new IllegalArgumentException(
-                    "No account with that email. Register as a donor first."));
-            return;
+        try {
+            User user = auth.login(emailField.getText(), passwordField.getText());
+            passwordField.clear();
+            session.signIn(user);
+            navigator.show(switch (user.getRole()) {
+                case DONOR -> View.DONOR_PANEL;
+                case COORDINATOR -> View.COORDINATOR_PANEL;
+                case VOLUNTEER -> View.VOLUNTEER_PANEL;
+                case ADMIN -> View.ADMIN_PANEL;
+            });
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            Controls.error(message, e);
         }
-        session.signIn(user.get());
-        navigator.show(switch (user.get().getRole()) {
-            case DONOR -> View.DONOR_PANEL;
-            case COORDINATOR -> View.COORDINATOR_PANEL;
-            case VOLUNTEER -> View.VOLUNTEER_PANEL;
-            case ADMIN -> View.ADMIN_PANEL;
-        });
-    }
+}
 
     @FXML
     private void register() {

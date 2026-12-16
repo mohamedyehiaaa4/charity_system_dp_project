@@ -116,7 +116,7 @@ public class UserRepository {
     }
 
     public void updateRole(long userId, Role role, DonorType donorType) {
-        String sql = "UPDATE users SET role = ?, donor_type = ? WHERE i = ?";
+        String sql = "UPDATE users SET role = ?, donor_type = ? WHERE id = ?";
         synchronized (db) {
             try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
                 statement.setString(1, role.name());
@@ -155,5 +155,32 @@ public class UserRepository {
         user.setActive(row.getInt("active") == 1);
 
         return user;
+    }
+
+    public Optional<String> findPasswordHash(long userId) {
+    String sql = "SELECT password_hash FROM users WHERE id = ?";
+    synchronized (db) {
+        try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+            statement.setLong(1, userId);
+            try (ResultSet row = statement.executeQuery()) {
+                return row.next() ? Optional.ofNullable(row.getString("password_hash")) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not read the password of user " + userId, e);
+        }
+    }
+}
+
+    public void updatePasswordHash(long userId, String hash) {
+        String sql = "UPDATE users SET password_hash = ? WHERE id = ?";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setString(1, hash);
+                statement.setLong(2, userId);
+                statement.executeUpdate();
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not save the password of user " + userId, e);
+            }
+        }
     }
 }
