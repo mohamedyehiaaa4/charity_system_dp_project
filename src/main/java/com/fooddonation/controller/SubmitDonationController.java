@@ -1,5 +1,6 @@
 package com.fooddonation.controller;
 
+import com.fooddonation.facade.DonationFacade;
 import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.DonationFactory;
 import com.fooddonation.model.donation.DonationRequest;
@@ -9,6 +10,8 @@ import com.fooddonation.model.donation.addon.AddOn;
 import com.fooddonation.model.lookup.FoodCategory;
 import com.fooddonation.model.lookup.LookupType;
 import com.fooddonation.model.lookup.StorageType;
+import com.fooddonation.model.payment.Payment;
+import com.fooddonation.model.payment.PaymentDetails;
 import com.fooddonation.service.DonationOperations;
 import com.fooddonation.service.LookupService;
 import com.fooddonation.view.Controls;
@@ -59,11 +62,13 @@ public class SubmitDonationController implements Refreshable {
     private final DonationOperations donations;
     private final DonationFactory factory;
     private final LookupService lookups;
+    private final DonationFacade donationFacade;
     private final Session session;
     private Runnable onSubmitted = () -> { };
 
     private final ToggleGroup foodType = new ToggleGroup();
     private final ToggleGroup quickAmount = new ToggleGroup();
+    private final ToggleGroup paymentMethod = new ToggleGroup();
     private final Map<AddOn, ToggleButton> addOnCards = new EnumMap<>(AddOn.class);
     private boolean money;
 
@@ -88,6 +93,15 @@ public class SubmitDonationController implements Refreshable {
     @FXML private GridPane addOnGrid;
     @FXML private HBox amountChips;
     @FXML private TextField amountField;
+    @FXML private VBox paymentFields;
+    @FXML private ToggleButton cardChip;
+    @FXML private ToggleButton checkChip;
+    @FXML private HBox cardFields;
+    @FXML private HBox checkFields;
+    @FXML private TextField cardNumberField;
+    @FXML private TextField cardHolderField;
+    @FXML private TextField checkNumberField;
+    @FXML private TextField bankNameField;
     @FXML private Label summaryTitle;
     @FXML private Label summaryMeta;
     @FXML private HBox summaryTags;
@@ -106,10 +120,11 @@ public class SubmitDonationController implements Refreshable {
     @FXML private Label message;
 
     public SubmitDonationController(DonationOperations donations, DonationFactory factory, LookupService lookups,
-                                    Session session) {
+                                    DonationFacade donationFacade, Session session) {
         this.donations = donations;
         this.factory = factory;
         this.lookups = lookups;
+        this.donationFacade = donationFacade;
         this.session = session;
     }
 
@@ -135,6 +150,19 @@ public class SubmitDonationController implements Refreshable {
             chip.setOnAction(e -> amountField.setText(chip.isSelected() ? amount : ""));
             amountChips.getChildren().add(chip);
         }
+
+        // Card or Check: exactly one is always chosen, and only its fields are shown
+        for (ToggleButton chip : List.of(cardChip, checkChip)) {
+            chip.getStyleClass().setAll("amount-chip");
+            chip.setToggleGroup(paymentMethod);
+        }
+        paymentMethod.selectedToggleProperty().addListener((obs, old, now) -> {
+            if (now == null && old != null) {
+                old.setSelected(true);
+            }
+            show(cardFields, cardChip.isSelected());
+            show(checkFields, checkChip.isSelected());
+        });
 
         unitBox.getItems().setAll(Unit.values());
         Controls.showAs(unitBox, Formats::label);
@@ -220,6 +248,7 @@ public class SubmitDonationController implements Refreshable {
         show(backButton, true);
         show(foodFields, !money);
         show(moneyFields, money);
+        show(paymentFields, money);
         show(pickupSummary, !money);
         show(expirySummary, !money);
         show(receiptSummary, money);
@@ -238,6 +267,10 @@ public class SubmitDonationController implements Refreshable {
 
     @FXML
     private void submit() {
+        if (money) {
+            submitMoney();
+            return;
+        }
         try {
             Donation donation = donations.submitDonation(session.getUser(), readForm(), selectedAddOns());
             Controls.ok(message, "Donation #" + donation.getId() + " submitted.");
@@ -247,6 +280,39 @@ public class SubmitDonationController implements Refreshable {
         } catch (IllegalArgumentException | SecurityException e) {
             Controls.error(message, e);
         }
+    }
+
+    /** Money: the facade creates the donation and pays it in one call. */
+    private void submitMoney() {
+        try {
+            BigDecimal amount = readForm().getAmount();
+            if (amount == null) {
+                throw new IllegalArgumentException("Amount is required");
+            }
+            Payment payment = donationFacade.donateMoney(session.getUser(), amount, paymentDetails());
+            if (!payment.isSuccessful()) {
+                // stay on the form so the donor can fix the details and try again
+                throw new IllegalStateException("Payment declined: " + payment.getMessage());
+            }
+            Controls.showDocument(submitButton, "Payment received",
+                    "Thank you! Your payment of " + amount.toPlainString() + " went through.\n\n"
+                            + "Reference: " + payment.getReference() + "\n"
+                            + "You get a receipt once the coordinator accepts the donation.");
+            clearForm();
+            showChoice();
+            onSubmitted.run();
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException
+                 | UnsupportedOperationException e) {
+            Controls.error(message, e);
+        }
+    }
+
+    /** The card or check details from the form, depending on which chip is chosen. */
+    private PaymentDetails paymentDetails() {
+        if (checkChip.isSelected()) {
+            return PaymentDetails.check(checkNumberField.getText(), bankNameField.getText());
+        }
+        return PaymentDetails.online(cardNumberField.getText(), cardHolderField.getText());
     }
 
     @FXML
@@ -261,6 +327,11 @@ public class SubmitDonationController implements Refreshable {
         pickupToBox.setValue("12:00");
         pickupAddressField.clear();
         amountField.clear();
+        cardChip.setSelected(true);
+        cardNumberField.clear();
+        cardHolderField.clear();
+        checkNumberField.clear();
+        bankNameField.clear();
         addOnCards.values().forEach(card -> card.setSelected(false));
         Controls.clear(message);
         updateSummary();

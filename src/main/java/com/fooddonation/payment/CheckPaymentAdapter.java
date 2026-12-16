@@ -4,10 +4,14 @@ import com.fooddonation.model.payment.PaymentDetails;
 import com.fooddonation.model.payment.PaymentMethod;
 import com.fooddonation.model.payment.PaymentResult;
 import com.fooddonation.payment.external.CheckClearingService;
+import com.fooddonation.payment.external.ClearanceSlip;
 
 import java.math.BigDecimal;
 
-/** Adapter (owner: Wael). Adapts the check clearing service (slips) to PaymentGateway. */
+/**
+ * Adapter pattern. Makes the check clearing service (double amounts,
+ * answers with a slip) look like our PaymentGateway.
+ */
 public class CheckPaymentAdapter implements PaymentGateway {
     private final CheckClearingService checkClearingService;
 
@@ -17,11 +21,14 @@ public class CheckPaymentAdapter implements PaymentGateway {
 
     @Override
     public PaymentMethod method() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Wael)");
+        return PaymentMethod.CHECK;
     }
 
     @Override
     public PaymentResult pay(BigDecimal amount, PaymentDetails details) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Wael)");
+        // the service wants a double, and answers with a slip instead of our PaymentResult
+        ClearanceSlip slip = checkClearingService.submit(details.getCheckNumber(), details.getBankName(),
+                amount.doubleValue());
+        return new PaymentResult(slip.isCleared(), slip.getSlipId(), slip.getNote());
     }
 }

@@ -10,7 +10,10 @@ import java.util.UUID;
 public class FakeBankApi {
 
     public String tokenize(String cardNumber) {
-        String digits = cardNumber == null ? "" : cardNumber.replaceAll("[\\s-]", "");
+        if (cardNumber == null) {
+            throw new IllegalArgumentException("Card number is required");
+        }
+        String digits = cardNumber.replaceAll("[\\s-]", "");
         if (!digits.matches("\\d{16}")) {
             throw new BankDeclinedException("Card number must have 16 digits");
         }

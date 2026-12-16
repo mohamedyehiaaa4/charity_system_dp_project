@@ -19,13 +19,9 @@ public class DatabaseConnection {
     private Connection connection;
     private final String dbPath;
 
+    // the only constructor, and it is private: getInstance() is the only way to get the object
     private DatabaseConnection() {
-        this(loadDbPath());
-    }
-
-    /** For tests only: a separate connection to another file, so tests never touch the real database. */
-    DatabaseConnection(String dbPath) {
-        this.dbPath = dbPath;
+        this.dbPath = loadDbPath();
     }
 
     public static synchronized DatabaseConnection getInstance() {

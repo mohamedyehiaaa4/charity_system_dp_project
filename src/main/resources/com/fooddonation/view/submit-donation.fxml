@@ -6,6 +6,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
@@ -134,7 +135,36 @@
                             <Label text="Or another amount" styleClass="field-label"/>
                             <TextField fx:id="amountField" promptText="250" styleClass="big-input"/>
                         </VBox>
-                        <Label text="The donation is recorded now and you get a receipt once it is accepted. Online and check payment come in Phase 2."
+                    </VBox>
+
+                    <!-- payment (PAY-1): card goes to the bank, check to the clearing service -->
+                    <VBox fx:id="paymentFields" styleClass="form-card" spacing="12">
+                        <Label text="Pay with" styleClass="card-title"/>
+                        <HBox spacing="10">
+                            <ToggleButton fx:id="cardChip" text="Card"/>
+                            <ToggleButton fx:id="checkChip" text="Check"/>
+                        </HBox>
+                        <HBox fx:id="cardFields" spacing="12">
+                            <VBox styleClass="field" HBox.hgrow="ALWAYS">
+                                <Label text="Card number" styleClass="field-label"/>
+                                <TextField fx:id="cardNumberField" promptText="4111 1111 1111 1234"/>
+                            </VBox>
+                            <VBox styleClass="field" HBox.hgrow="ALWAYS">
+                                <Label text="Name on card" styleClass="field-label"/>
+                                <TextField fx:id="cardHolderField" promptText="Your name"/>
+                            </VBox>
+                        </HBox>
+                        <HBox fx:id="checkFields" spacing="12">
+                            <VBox styleClass="field" HBox.hgrow="ALWAYS">
+                                <Label text="Check number" styleClass="field-label"/>
+                                <TextField fx:id="checkNumberField" promptText="At least 6 digits"/>
+                            </VBox>
+                            <VBox styleClass="field" HBox.hgrow="ALWAYS">
+                                <Label text="Bank" styleClass="field-label"/>
+                                <TextField fx:id="bankNameField" promptText="e.g. CIB"/>
+                            </VBox>
+                        </HBox>
+                        <Label text="You pay now, and you get a receipt once the coordinator accepts the donation."
                                styleClass="muted" wrapText="true"/>
                     </VBox>
                 </VBox>
