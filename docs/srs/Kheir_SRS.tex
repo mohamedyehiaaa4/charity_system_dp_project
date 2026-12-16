@@ -1,0 +1,676 @@
+% Software Requirements Specification for Kheir, the Food Donation Management System.
+% Compile with pdflatex from this folder (run twice for the table of contents):
+%   pdflatex Kheir_SRS.tex
+% The class diagrams are read from ../diagrams.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{pdflscape}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../diagrams/}}
+
+\newcommand{\systemname}{Kheir}
+\newcommand{\version}{1.1}
+\newcommand{\docdate}{16 December 2026}
+
+% \diagram[options]{file}: a class diagram exported from draw.io into ../diagrams.
+% Until the file is exported, a framed placeholder is shown so the document still compiles.
+\newcommand{\diagram}[2][]{%
+  \IfFileExists{../diagrams/#2}%
+    {\includegraphics[#1]{#2}}%
+    {\fbox{\parbox{0.6\linewidth}{\centering\vspace{2em}Export \texttt{#2} from draw.io\vspace{2em}}}}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\systemname{} -- Software Requirements Specification}
+\fancyhead[R]{Version \version}
+\fancyfoot[C]{\thepage}
+
+% One functional requirement: \req{ID}{Short title}{Phase}{Statement}
+\newcommand{\req}[4]{%
+  \par\noindent
+  \begin{tabular}{|>{\bfseries}p{2.3cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-2.3cm-4\tabcolsep-3\arrayrulewidth\relax}|}
+    \hline
+    #1 & \textbf{#2} \hfill \textit{#3} \\
+    \hline
+    Description & #4 \\
+    \hline
+  \end{tabular}
+  \par\medskip
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------- title page
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\Large CSE336 -- Software Design Patterns\par}
+  \vspace{0.4cm}
+  {\large Major Assessment Task\par}
+  \vspace{2cm}
+  {\Huge\bfseries \systemname\par}
+  \vspace{0.4cm}
+  {\LARGE Food Donation Management System\par}
+  \vspace{1cm}
+  {\Large Software Requirements Specification\par}
+  \vspace{0.3cm}
+  {\large Version \version{} \quad\textbullet\quad \docdate\par}
+  \vspace{2cm}
+
+  {\large\bfseries Prepared by\par}
+  \vspace{0.4cm}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Name} & \textbf{Student ID} \\
+    \midrule
+    Omar Mohamed Alashry   & 22P0197 \\
+    Mohamed Yehia Zakaria  & 22P0064 \\
+    Ahmed Wael Raafat      & 22P0221 \\
+    Mark Edward Aziz       & 22P0181 \\
+    Ezzeldin Ismail Kaoud  & 22P0141 \\
+    Jana Hany Elshafie     & 22P0235 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+\end{titlepage}
+
+% ---------------------------------------------------------------- front matter
+\section*{Revision History}
+\begin{tabularx}{\textwidth}{@{}llL@{}}
+  \toprule
+  \textbf{Version} & \textbf{Date} & \textbf{Description} \\
+  \midrule
+  1.0 & 3 November 2026 & First formal SRS. Based on the client requirements document (version 2) and the Phase 1 implementation. \\
+  1.1 & \docdate & Phase 1 review fixes: course brief reference updated to SP 2026; added VOL-3, VOL-4, EVT-4 and BEN-4 from the brief and clarified in-kind donations under PAY-1; pattern table updated to the renamed Observer classes and the Strategy context; role mapping added under each pattern diagram; whole-system diagram split into Figures 9a--9f; MVC diagram redrawn; diagrams included as vector PDF. \\
+  \bottomrule
+\end{tabularx}
+
+\tableofcontents
+\newpage
+
+% ================================================================ 1
+\section{Introduction}
+
+\subsection{Purpose}
+This Software Requirements Specification (SRS) describes the functional and non-functional requirements of \systemname, a Food Donation Management System for a non-profit food charity. It is written for the course instructor and teaching assistants who assess the project, and for the development team who build and maintain it.
+
+\subsection{Scope}
+\systemname{} helps a food charity receive food and money donations, review and track them, assign volunteers to pick up and deliver food, distribute food to beneficiaries, organize events, and communicate with everyone involved. It is a desktop application written in Java with a JavaFX graphical user interface and a SQLite database.
+
+The requirements in this document cover the whole system. Delivery is split into two phases:
+\begin{itemize}[nosep]
+  \item \textbf{Phase 1} implements the Donation Management module, the part of the Communication module that it uses, the user control panel and the CRUD lookup tables.
+  \item \textbf{Phase 2} adds the Beneficiary, Volunteer and Event Management modules, the Payment module, the Admin pages, and completes the Communication module.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{0.8\textwidth}{@{}LL@{}}
+    \toprule
+    \textbf{Module} & \textbf{Delivery} \\
+    \midrule
+    Donation Management           & Phase 1 (implemented) \\
+    Communication (notifications) & Phase 1 (the part used by Donation Management); completed in Phase 2 \\
+    Beneficiary Management        & Phase 2 \\
+    Volunteer Management          & Phase 2 \\
+    Event Management              & Phase 2 \\
+    Payment                       & Phase 2 \\
+    Admin (user and role management) & Phase 2 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Modules and delivery phase}
+\end{table}
+
+\subsection{Definitions, Acronyms and Abbreviations}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+  \toprule
+  \textbf{Term} & \textbf{Meaning} \\
+  \midrule
+  SRS & Software Requirements Specification. \\
+  GUI & Graphical User Interface. \\
+  MVC & Model--View--Controller, the architecture that separates data and logic (Model), screens (View) and input handling (Controller). \\
+  CRUD & Create, Read, Update, Delete. \\
+  FXML & The XML format JavaFX uses to describe a screen layout. \\
+  Lookup table & A small editable list of values used by donations: food categories, storage types and donation statuses. \\
+  Add-on & An optional service attached to a food donation (home pickup, refrigerated transport, urgent priority, special packaging). \\
+  Near-expiry & An active food donation whose expiry falls within the next 48 hours. \\
+  Channel & The way a notification is delivered: in-app, email or SMS. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{References}
+\begin{enumerate}[nosep]
+  \item CSE336 Major Assessment Task brief (\textit{Major Task SP 2026}).
+  \item \systemname{} Client Requirements (Whole System), version 2, 3 November 2026.
+  \item IEEE Std 830-1998, \textit{Recommended Practice for Software Requirements Specifications}.
+\end{enumerate}
+
+\subsection{Overview}
+Section~\ref{sec:overall} describes the product as a whole: its users, environment and constraints. Section~\ref{sec:functional} lists the functional requirements by module, and Section~\ref{sec:nfr} the non-functional requirements. Section~\ref{sec:interfaces} covers external interfaces and Section~\ref{sec:data} the stored data. Section~\ref{sec:design} summarizes the architecture and the design patterns, and Section~\ref{sec:trace} traces every requirement to its status and implementation.
+
+% ================================================================ 2
+\section{Overall Description}\label{sec:overall}
+
+\subsection{Product Perspective}
+\systemname{} is a new, self-contained desktop application. It does not replace an existing system. All data is kept in a local SQLite database file. Email and SMS delivery are simulated: messages are written to log files instead of being sent to an external provider, so the system needs no network access.
+
+\subsection{Product Functions}
+At a high level, the system lets users:
+\begin{itemize}[nosep]
+  \item register as a donor and sign in;
+  \item submit food donations of four types, with optional services, or money donations;
+  \item follow each donation through its lifecycle, from submission to delivery;
+  \item review, approve, reject and track donations as a coordinator;
+  \item receive notifications about donation events through their preferred channel;
+  \item obtain a receipt for each accepted donation and an annual summary for tax purposes;
+  \item maintain the food category and storage type lookup tables;
+  \item (Phase 2) manage beneficiaries, volunteers, events, payments, users and roles.
+\end{itemize}
+
+\subsection{User Classes and Characteristics}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+  \toprule
+  \textbf{Role} & \textbf{Description} \\
+  \midrule
+  Donor & An individual, restaurant, supermarket or organization that donates food or money. Uses the donor control panel to submit and track donations. No technical knowledge is assumed. \\
+  Coordinator & A charity staff member who reviews, approves or rejects donations, tracks their lifecycle, manages the lookup tables and, from Phase 2, records distributions. Signs in with the standard account \texttt{coordinator@fooddonation.org}. \\
+  Volunteer & Picks up and delivers donations and takes part in events. In Phase 1 volunteers are a contact list in the application settings that receives new-donation notifications; volunteer accounts come in Phase 2. \\
+  Admin & Manages users and roles (Phase 2). \\
+  Beneficiary & A recipient of food. Beneficiaries are records managed by the coordinator and are not system users (Phase 2). \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Operating Environment}
+\begin{itemize}[nosep]
+  \item A desktop computer running Windows, macOS or Linux.
+  \item Java 17 or later and JavaFX 21.
+  \item A writable folder for the SQLite database file and the email and SMS log files.
+\end{itemize}
+
+\subsection{Design and Implementation Constraints}
+\begin{itemize}[nosep]
+  \item The system must be written in Java and use JavaFX for its GUI.
+  \item Data must be stored in SQLite through a single shared database connection.
+  \item The code must follow the MVC architecture and apply the design patterns required by the course (Section~\ref{sec:design}).
+  \item The project is built with Maven and tested with JUnit 5 and Mockito.
+  \item Email and SMS are simulated by writing to log files; no real messages are sent.
+\end{itemize}
+
+\subsection{Assumptions and Dependencies}
+\begin{itemize}[nosep]
+  \item Phase 1 sign-in is by email address only, with no passwords. Passwords are planned for Phase 2.
+  \item Times are shown in the configured time zone (Africa/Cairo by default).
+  \item The coordinator account and the default lookup values (Section~\ref{sec:data}) are created on first start.
+  \item Integration with social media platforms, mentioned in the course brief, is outside the scope of this version.
+\end{itemize}
+
+% ================================================================ 3
+\section{Functional Requirements}\label{sec:functional}
+
+Each requirement has a unique identifier, a short title and the phase in which it is delivered.
+
+\subsection{Donation Management (Phase 1)}
+
+\req{DON-1}{Donor registration and sign-in}{Phase 1}{%
+A donor registers by providing name, phone, email, address, donor type (individual, restaurant, supermarket or organization) and preferred notification channel (in-app, email or SMS). Users sign in with their email address; Phase 1 has no passwords.}
+
+\req{DON-2}{Choose food or money; four food types}{Phase 1}{%
+A donor first chooses to give food or money. A food donation is one of four types: cooked meal, packaged / canned food, fresh produce, or refrigerated / frozen items.}
+
+\req{DON-3}{Food details, expiry and pickup window}{Phase 1}{%
+Each food donation records the food name, category, storage type, quantity and unit, expiry / best-before date, and pickup address and time window. If the pickup address is left empty, the address in the donor's profile is used.}
+
+\req{DON-4}{Optional services that raise priority}{Phase 1}{%
+A donor can add optional services to a food donation. Each one raises the donation priority, and the donor sees the resulting priority before submitting:
+\begin{itemize}[nosep]
+  \item Home pickup (+1): a volunteer collects the food from the donor.
+  \item Refrigerated transport (+1): cold-chain handling.
+  \item Urgent / near-expiry priority (+5): handle the donation first.
+  \item Special packaging (+0): containers or labelling are required.
+\end{itemize}}
+
+\req{DON-5}{Donation lifecycle run by the coordinator}{Phase 1}{%
+A donation moves through the statuses Submitted $\rightarrow$ Approved or Rejected $\rightarrow$ Picked up $\rightarrow$ Delivered (Figure~\ref{fig:lifecycle}). Only the coordinator performs each transition and must give a reason when rejecting. Rejected and Delivered are final.}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      node distance=1.2cm and 1.6cm,
+      st/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm, font=\small},
+      fin/.style={st, double},
+      ar/.style={-{Stealth}, thick}]
+    \node[st]  (sub) {Submitted};
+    \node[st, right=of sub] (app) {Approved};
+    \node[fin, below=of app] (rej) {Rejected};
+    \node[st, right=of app] (pick) {Picked up};
+    \node[fin, right=of pick] (del) {Delivered};
+    \draw[ar] (sub) -- node[above, font=\scriptsize] {approve} (app);
+    \draw[ar] (sub) |- node[near end, below, font=\scriptsize] {reject (reason)} (rej);
+    \draw[ar] (app) -- node[above, font=\scriptsize] {pick up} (pick);
+    \draw[ar] (pick) -- node[above, font=\scriptsize] {deliver} (del);
+  \end{tikzpicture}
+  \caption{Donation status lifecycle. Double borders mark final statuses.}
+  \label{fig:lifecycle}
+\end{figure}
+
+\req{DON-6}{Notifications on donation events}{Phase 1}{%
+The system notifies the relevant parties on the events in Table~\ref{tab:events}. Near-expiry means an active food donation whose expiry falls within 48 hours; the check runs every 60 seconds and on demand.}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Event} & \textbf{Who is notified} \\
+    \midrule
+    New donation submitted  & Coordinator and volunteers \\
+    Donation status changed & Donor \\
+    Donation rejected       & Donor, with the reason \\
+    Donation approved       & Donor, with the receipt \\
+    Donation near expiry    & Coordinator \\
+    \bottomrule
+  \end{tabular}
+  \caption{Donation events and their recipients}
+  \label{tab:events}
+\end{table}
+
+\req{DON-7}{CRUD lookup tables}{Phase 1}{%
+The coordinator can create, read, update and delete food categories and storage types. Blank or duplicate names are rejected, and an entry used by a donation cannot be deleted. The five donation statuses are fixed by the lifecycle: they are stored as protected rows and are not edited on screen. Units of measure (kg, liters, pieces, boxes) are fixed in the application.}
+
+\req{DON-8}{Donor control panel}{Phase 1}{%
+The donor control panel lets a donor make a new donation, view their donations and the progress of each, read their in-app messages and their emails and SMS, and view and update their profile and notification preference.}
+
+\req{DON-9}{Money donations}{Phase 1}{%
+A donor can make a monetary donation, choosing a quick amount or entering a custom one. The donation is stored in Phase 1, and payment processing is completed in Phase 2 (see PAY-1).}
+
+\req{DON-10}{Receipts and annual tax summary}{Phase 1}{%
+The system generates a donation receipt for each accepted donation, and an annual donation summary for tax purposes. A donor can only obtain receipts and summaries for their own donations.}
+
+\req{DON-11}{Coordinator dashboard}{Phase 1}{%
+The coordinator dashboard shows how many donations are waiting for review, approved, picked up and expiring within 48 hours, and the money received. Donations are listed with the most urgent first, can be searched and filtered by status, and urgent ones are marked.}
+
+\subsection{Communication}
+
+\req{COM-1}{In-app, email and SMS channels}{Phase 1}{%
+The system sends notifications through three channels: in-app, email and SMS. Email and SMS are simulated in this educational project: they are written to log files.}
+
+\req{COM-2}{Channel follows the recipient's preference}{Phase 1}{%
+The channel used for each recipient follows the recipient's preference and can be changed at runtime. A change applies to the next message sent.}
+
+\req{COM-3}{Other modules reuse Communication}{Phase 1 (partly)}{%
+Other modules use the same Communication module for their messages: donation events in Phase 1, event reminders and volunteer assignments in Phase 2.}
+
+\req{COM-4}{Each user sees their own emails and SMS}{Phase 1}{%
+Each user can view the emails and SMS sent to them, and only those, on the \textit{My emails \& SMS} page.}
+
+\req{COM-5}{SMS needs a phone number}{Phase 1}{%
+A user can choose SMS as their channel only if their profile has a phone number.}
+
+\subsection{Beneficiary Management (Phase 2)}
+
+\req{BEN-1}{Three kinds of beneficiaries}{Phase 2}{%
+The system stores beneficiaries of three kinds: individuals in need, individual families, and charities / shelters / orphanages.}
+
+\req{BEN-2}{Beneficiary profile and priority level}{Phase 2}{%
+Each beneficiary has a profile (name, type, address, contact, family size) and an eligibility / priority level used when allocating food.}
+
+\req{BEN-3}{Record distributions and history}{Phase 2}{%
+The coordinator records each distribution: which donation went to which beneficiary, the quantity and the date, and can view the distribution history.}
+
+\req{BEN-4}{Program impact report}{Phase 2}{%
+The coordinator can produce an impact report for a chosen period: how many beneficiaries were served, how many distributions were made and the total quantity distributed.}
+
+\subsection{Volunteer Management (Phase 2)}
+
+\req{VOL-1}{Volunteer profiles, skills and availability}{Phase 2}{%
+The system stores volunteer profiles with skills (for example driver, cook, packer) and availability.}
+
+\req{VOL-2}{Assign volunteers to pickups and deliveries}{Phase 2}{%
+The coordinator assigns volunteers to pickup and delivery tasks for donations, and tracks the status of each assignment.}
+
+\req{VOL-3}{Volunteer hours and certificates}{Phase 2}{%
+Volunteers log the hours they work. The system keeps each volunteer's total and generates a volunteer certificate showing it.}
+
+\req{VOL-4}{Match volunteers to tasks}{Phase 2}{%
+When the coordinator assigns a task, the system suggests volunteers whose skills (qualifications) and availability (preferences) match the task.}
+
+\subsection{Event Management (Phase 2)}
+
+\req{EVT-1}{Create and manage events}{Phase 2}{%
+The coordinator creates and manages events such as food drives and distribution days.}
+
+\req{EVT-2}{Event registration and attendance}{Phase 2}{%
+Users register for events, and the coordinator tracks attendance.}
+
+\req{EVT-3}{Event reminders}{Phase 2}{%
+The system sends event reminders to registered users through the Communication module.}
+
+\req{EVT-4}{Event tickets}{Phase 2}{%
+Each registration gets a ticket with a unique ticket number, which is sent to the registered user.}
+
+\subsection{Payment (Phase 2)}
+
+\req{PAY-1}{Online or check payment for money donations}{Phase 2}{%
+Monetary donations are paid online (simulated) or by check, and each successful payment is recorded and linked to its donation and receipt. The brief's third method, in-kind donations (giving goods instead of money), is already covered by food donations (DON-2).}
+
+\subsection{Admin (Phase 2)}
+
+\req{ADM-1}{User and role management}{Phase 2}{%
+The admin creates, updates and deactivates users and assigns their roles (donor, coordinator, volunteer, admin).}
+
+% ================================================================ 4
+\section{Non-Functional Requirements}\label{sec:nfr}
+
+\begin{tabularx}{\textwidth}{@{}llL@{}}
+  \toprule
+  \textbf{ID} & \textbf{Quality} & \textbf{Requirement} \\
+  \midrule
+  NFR-1 & Flexibility & New food types, add-ons, notification channels and modules can be added without modifying existing code. \\
+  NFR-2 & Maintainability & The code follows the MVC separation and design patterns, and is commented. \\
+  NFR-3 & Reusability & Patterns are used to reduce duplication across food types, notifications and modules. \\
+  NFR-4 & Usability & A JavaFX graphical interface with a sidebar menu, separate panels for donors and coordinators, and clear status badges and progress tracking. \\
+  NFR-5 & Persistence & Data is stored in a SQLite database file, accessed through a single shared connection. \\
+  \bottomrule
+\end{tabularx}
+
+% ================================================================ 5
+\section{External Interface Requirements}\label{sec:interfaces}
+
+\subsection{User Interfaces}
+The GUI opens on a sign-in screen, from which a new donor can register. After sign-in, the user sees the control panel for their role, with a sidebar menu on the left.
+
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+  \toprule
+  \textbf{Screen} & \textbf{Purpose} \\
+  \midrule
+  Sign in / Register & Sign in by email; register a new donor account (DON-1). \\
+  Donor $\rightarrow$ New donation & Choose food or money, the food type, details, add-ons; see the priority before submitting (DON-2, 3, 4, 9). \\
+  Donor $\rightarrow$ My donations & List of the donor's donations with a progress tracker; receipts and annual summary (DON-8, DON-10). \\
+  Coordinator $\rightarrow$ Donations & Dashboard cards, search, status filter; approve, reject, mark picked up and delivered (DON-5, DON-11). \\
+  Coordinator $\rightarrow$ Lookup tables & Add, view, rename and delete food categories and storage types (DON-7). \\
+  Inbox & In-app messages for the signed-in user (DON-6, COM-1). \\
+  My emails \& SMS & The simulated emails and SMS sent to the signed-in user (COM-4). \\
+  Profile & View and edit profile and notification channel (DON-8, COM-2, COM-5). \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Hardware Interfaces}
+None. The system runs on a standard desktop computer.
+
+\subsection{Software Interfaces}
+\begin{itemize}[nosep]
+  \item \textbf{SQLite} (through the \texttt{sqlite-jdbc} driver) stores all data in one database file.
+  \item \textbf{JavaFX} renders the GUI; screens are described in FXML files.
+  \item \textbf{Application settings} (\texttt{app.properties}) give the database path, time zone, log file paths, near-expiry window, check period, coordinator email and the volunteer contact list.
+\end{itemize}
+
+\subsection{Communication Interfaces}
+Email and SMS are simulated. Each message is appended to a log file (\texttt{logs/email.log} or \texttt{logs/sms.log}) with its recipient, subject and body. In-app messages are kept in an inbox inside the application.
+
+% ================================================================ 6
+\section{Data Requirements}\label{sec:data}
+
+The Phase 1 database holds the following tables.
+
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+  \toprule
+  \textbf{Table} & \textbf{Contents} \\
+  \midrule
+  \texttt{users} & Name, unique email, phone, address, role, donor type and preferred channel. \\
+  \texttt{donations} & Donor, type, status, creation time, rejection reason, expiry, food name, quantity and unit, category, storage type, pickup window and address, amount (money donations) and add-ons. \\
+  \texttt{food\_categories} & Editable lookup. Seeded with Bakery, Dairy, Meals and Produce. \\
+  \texttt{storage\_types} & Editable lookup. Seeded with Room temperature, Refrigerated and Frozen. \\
+  \texttt{donation\_statuses} & Protected lookup: Submitted, Approved, Rejected, Picked up, Delivered. \\
+  \bottomrule
+\end{tabularx}
+
+Each lookup row has an \texttt{is\_system} flag; protected rows cannot be renamed or deleted. Donations reference their category, storage type and status by foreign key, which is what prevents deleting a lookup entry that is in use (DON-7).
+
+% ================================================================ 7
+\section{System Design Overview}\label{sec:design}
+
+\subsection{Architecture}
+\systemname{} follows the Model--View--Controller architecture. The Model is everything that runs without the GUI; none of its packages imports JavaFX.
+
+\begin{tabularx}{\textwidth}{@{}llL@{}}
+  \toprule
+  \textbf{Package} & \textbf{MVC role} & \textbf{Contents} \\
+  \midrule
+  \texttt{model.*} & Model & Domain objects: donations and add-ons, users, lookups, receipts. \\
+  \texttt{service} & Model & Business logic: donations, authentication, receipts, lookups, expiry checks; donation events and observers. \\
+  \texttt{persistence} & Model & The database connection and the repositories. \\
+  \texttt{notification} & Model & The in-app, email and SMS channels. \\
+  \texttt{controller} & Controller & One controller per screen, plus screen navigation and the signed-in session. \\
+  \texttt{view} and FXML files & View & Screen layouts, styles and view helpers. \\
+  \texttt{app} & (wiring) & Start-up; creates every object once and connects them. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Design Patterns (Phase 1)}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+  \toprule
+  \textbf{Pattern} & \textbf{Application in the system} \\
+  \midrule
+  Factory Method & \texttt{DonationFactory} picks a creator for the donation type, and each creator's factory method creates a cooked, refrigerated, fresh produce, packaged or money donation from the form input (DON-2). \\
+  Decorator & Home pickup, refrigerated transport, urgent priority and special packaging wrap a donation and add to its description and priority (DON-4). \\
+  Strategy & In-app, email and SMS are interchangeable notification strategies. \texttt{NotificationService.notifyByPreference} picks the strategy for the recipient's preferred channel and passes the message on to it, so a change of preference applies to the next message (COM-1, COM-2). \\
+  Observer & \texttt{DonationService} fires a \texttt{DonationEvent} for each \texttt{DonationEventType} (\texttt{DONATION\_SUBMITTED}, \texttt{DONATION\_APPROVED}, \texttt{STATUS\_CHANGED}, \texttt{DONATION\_REJECTED}, \texttt{NEAR\_EXPIRY}). \texttt{CoordinatorNotificationObserver}, \texttt{VolunteerNotificationObserver}, \texttt{DonorNotificationObserver} and \texttt{ReceiptObserver} notify the coordinator, volunteers and donor (DON-6). \\
+  Singleton & A single database connection shared across the application (NFR-5). \\
+  MVC & Models, JavaFX views (FXML) and controllers connecting them (NFR-2). \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Class Diagrams}
+One diagram per Phase 1 pattern follows, each with the pattern's roles mapped to our classes. The whole-system class diagram is split into six pages at the end of this section (Figure~\ref{fig:overview}). All diagrams use the same legend: a white box is a class that exists in the code, and a grey dashed box is planned for Phase 2.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{01-factory.png}
+  \caption{Factory Method: creating donations}
+\end{figure}
+
+\textbf{Roles.} Creator = \texttt{DonationCreator}; ConcreteCreators = \texttt{CookedFoodCreator}, \texttt{RefrigeratedFoodCreator}, \texttt{FreshProduceCreator}, \texttt{PackagedFoodCreator} and \texttt{MoneyDonationCreator}; Product = \texttt{Donation}; ConcreteProducts = the four food donations and \texttt{MoneyDonation}; Client = \texttt{DonationFactory}, which picks the creator for the donation type. \texttt{DonationCreator.buildDonation} is \texttt{final} and calls the factory method \texttt{createDonation}, a small Template Method. \textbf{Problem solved:} \texttt{DonationService} never names a concrete donation class, so a new food type needs a new creator and no change to existing code (NFR-1).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{02-decorator.png}
+  \caption{Decorator: donation add-ons}
+\end{figure}
+
+\textbf{Roles.} Component = \texttt{Donation}; ConcreteComponents = the four food donations (through the abstract \texttt{FoodDonation}); Decorator = \texttt{DonationDecorator}, which holds the \texttt{wrapped} donation and passes every getter and setter on to it; ConcreteDecorators = \texttt{HomePickup}, \texttt{RefrigeratedTransport}, \texttt{UrgentPriority} and \texttt{SpecialPackaging}. Add-ons apply to food donations only. \textbf{Problem solved:} any combination of add-ons adds to the description and priority at runtime, without a subclass for every combination (DON-4).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\textwidth]{03-singleton.png}
+  \caption{Singleton: the shared database connection}
+\end{figure}
+
+\textbf{Roles.} Singleton = \texttt{DatabaseConnection}: a private constructor, the static field \texttt{instance} and the static method \texttt{getInstance()}. Clients = the repositories, which receive the instance from \texttt{AppContext}. \textbf{Problem solved:} the whole application shares one connection to the SQLite file, so there is one place that opens, initializes and closes the database (NFR-5).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{04-observer.png}
+  \caption{Observer: donation events}
+\end{figure}
+
+\textbf{Roles.} Subject = \texttt{DonationSubject}; ConcreteSubject = \texttt{DonationService}; Observer = \texttt{DonationObserver}; ConcreteObservers = \texttt{CoordinatorNotificationObserver}, \texttt{VolunteerNotificationObserver}, \texttt{DonorNotificationObserver} and \texttt{ReceiptObserver}. The state passed to \texttt{update} is a \texttt{DonationEvent} carrying its \texttt{DonationEventType}. The observers are attached once, in \texttt{AppContext}. \textbf{Problem solved:} \texttt{DonationService} does not know who reacts to a donation event, so adding a new reaction means adding an observer, not changing the service (DON-6).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{05-strategy.png}
+  \caption{Strategy: notification channels}
+\end{figure}
+
+\textbf{Roles.} Context = \texttt{NotificationService}; Strategy = \texttt{NotificationStrategy}; ConcreteStrategies = \texttt{InAppNotification}, \texttt{EmailNotification} and \texttt{SmsNotification}; Client = the observers, for example \texttt{DonorNotificationObserver}. \texttt{notifyByPreference} picks the strategy for the recipient's preferred channel and delegates to it. \textbf{Problem solved:} the channel is chosen per message at runtime, so a user's change of preference applies to the next message, and a new channel is a new strategy (COM-1, COM-2).
+
+\begin{figure}[H]
+  \centering
+  \diagram[width=0.85\textwidth]{06-mvc.pdf}
+  \caption{MVC, using the \textit{My donations} screen as an example}
+\end{figure}
+
+\textbf{Roles.} Model = \texttt{model.*}, \texttt{service}, \texttt{persistence} and \texttt{notification} (here \texttt{DonationService}, \texttt{ReceiptService} and \texttt{Donation}); View = the FXML file \texttt{my-donations.fxml} with the helpers in \texttt{view}; Controller = \texttt{MyDonationsController}. \texttt{ControllerFactory} creates each controller with the services it takes from \texttt{AppContext}, \texttt{Navigator} loads the screens, and \texttt{Session} holds the signed-in user. \textbf{Problem solved:} the Model has no JavaFX code, so screens can change without touching the business logic (NFR-2).
+
+% The whole-system diagram: one page of 00-overview.drawio per sub-figure.
+\newcommand{\overviewpage}[2]{%
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-#1.pdf}
+    \caption{#2}\label{fig:overview-#1}
+  \end{subfigure}}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \overviewpage{9a}{Packages and their dependencies}
+  \caption{Whole-system class diagram (continued on the next pages)}\label{fig:overview}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \overviewpage{9b}{Application start-up and the MVC layer}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \overviewpage{9c}{Donations, add-ons, lookup tables and receipts}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \overviewpage{9d}{Services, donation events and persistence}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \overviewpage{9e}{Users and notifications}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \overviewpage{9f}{Phase 2 modules (planned)}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\end{landscape}
+
+% ================================================================ 8
+\section{Requirements Traceability}\label{sec:trace}
+
+\textbf{Implemented}: built in Phase 1. \textbf{Partly}: the Phase 1 part is built, the rest comes in Phase 2. \textbf{Phase 2}: planned for Phase 2.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
+  \toprule
+  \textbf{ID} & \textbf{Requirement} & \textbf{Module} & \textbf{Status} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{Requirement} & \textbf{Module} & \textbf{Status} \\
+  \midrule
+  \endhead
+  DON-1  & Donor registration and sign-in & Donation Management & Implemented \\
+  DON-2  & Choose food or money; four food types & Donation Management & Implemented \\
+  DON-3  & Food details, expiry and pickup window & Donation Management & Implemented \\
+  DON-4  & Optional services that raise priority & Donation Management & Implemented \\
+  DON-5  & Donation lifecycle run by the coordinator & Donation Management & Implemented \\
+  DON-6  & Notifications on donation events & Donation Management & Implemented \\
+  DON-7  & CRUD lookup tables & Donation Management & Implemented \\
+  DON-8  & Donor control panel & Donation Management & Implemented \\
+  DON-9  & Money donations (stored) & Donation Management & Implemented \\
+  DON-10 & Receipts and annual tax summary & Donation Management & Implemented \\
+  DON-11 & Coordinator dashboard & Donation Management & Implemented \\
+  COM-1  & In-app, email and SMS channels & Communication & Implemented \\
+  COM-2  & Channel follows preference, changeable at runtime & Communication & Implemented \\
+  COM-3  & Other modules reuse Communication & Communication & Partly \\
+  COM-4  & Each user sees their own emails and SMS & Communication & Implemented \\
+  COM-5  & SMS needs a phone number & Communication & Implemented \\
+  BEN-1  & Three kinds of beneficiaries & Beneficiary Management & Phase 2 \\
+  BEN-2  & Beneficiary profile and priority level & Beneficiary Management & Phase 2 \\
+  BEN-3  & Record distributions and history & Beneficiary Management & Phase 2 \\
+  BEN-4  & Program impact report & Beneficiary Management & Phase 2 \\
+  VOL-1  & Volunteer profiles, skills, availability & Volunteer Management & Phase 2 \\
+  VOL-2  & Assign volunteers to pickups and deliveries & Volunteer Management & Phase 2 \\
+  VOL-3  & Volunteer hours and certificates & Volunteer Management & Phase 2 \\
+  VOL-4  & Match volunteers to tasks & Volunteer Management & Phase 2 \\
+  EVT-1  & Create and manage events & Event Management & Phase 2 \\
+  EVT-2  & Event registration and attendance & Event Management & Phase 2 \\
+  EVT-3  & Event reminders & Event Management & Phase 2 \\
+  EVT-4  & Event tickets & Event Management & Phase 2 \\
+  PAY-1  & Online or check payment for money donations & Payment & Phase 2 \\
+  ADM-1  & User and role management & Admin & Phase 2 \\
+  NFR-1  & Flexibility & Non-functional & Implemented \\
+  NFR-2  & Maintainability & Non-functional & Implemented \\
+  NFR-3  & Reusability & Non-functional & Implemented \\
+  NFR-4  & Usability & Non-functional & Implemented \\
+  NFR-5  & Persistence & Non-functional & Implemented \\
+  \bottomrule
+\end{longtable}
+
+Totals: 35 requirements; 20 implemented, 1 partly implemented, 14 planned for Phase 2.
+
+\subsection{Phase 1 Implementation}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{9.4cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+  \toprule
+  \textbf{ID} & \textbf{How it is implemented} & \textbf{Screen} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{How it is implemented} & \textbf{Screen} \\
+  \midrule
+  \endhead
+  DON-1  & Register screen; sign-in by email on the login screen (\texttt{AuthService}). & Register, Sign in \\
+  DON-2  & Step 1 chooses food or money; step 2 shows four food-type tiles. \texttt{DonationFactory} creates the right type (Factory Method). & New donation \\
+  DON-3  & Food name, quantity and unit, category, storage, expiry, pickup day and time window, pickup address (profile address when left empty). & New donation \\
+  DON-4  & Four option cards with their bonus; the summary shows the new priority live. Decorators wrap the donation. & New donation \\
+  DON-5  & Approve, Reject (with a reason), Mark picked up, Mark delivered; only the allowed moves are enabled. & Donations (coordinator) \\
+  DON-6  & Observers notify the coordinator, volunteers and donor through \texttt{NotificationService}. & Inbox, My emails \& SMS \\
+  DON-7  & Add, view, rename and delete food categories and storage types through \texttt{LookupService}. A row used by a donation cannot be deleted. & Lookup tables \\
+  DON-8  & Sidebar panel: New donation, My donations (progress tracker), Inbox, My emails \& SMS, Profile. & Donor panel \\
+  DON-9  & Quick amounts or a custom amount; stored as a money donation. & New donation \\
+  DON-10 & Receipt for accepted donations and a yearly summary, shown in a pop-up and sent to the donor (\texttt{ReceiptService}). & My donations, Donations \\
+  DON-11 & Summary cards, search and status filter, list sorted by priority, urgent rows marked. & Donations (coordinator) \\
+  COM-1  & \texttt{InAppNotification}, \texttt{EmailNotification} and \texttt{SmsNotification} (Strategy). Email and SMS are written to log files. & Inbox, My emails \& SMS \\
+  COM-2  & The recipient's current channel is used for each message; changing it in Profile affects the next message. & Profile \\
+  COM-3  & Donation events use the Communication module; event reminders and assignments come in Phase 2. & -- \\
+  COM-4  & Each user sees only the messages sent to their own email address or phone number. & My emails \& SMS \\
+  COM-5  & Saving SMS as the channel without a phone number is refused. & Profile \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Phase 1 Deliverable Checklist}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+  \toprule
+  \textbf{Item} & \textbf{Covered by} \\
+  \midrule
+  Class diagram & Whole-system diagram and one diagram per Phase 1 pattern (Section~\ref{sec:design}) \\
+  Strategy, Observer, Decorator, Factory, Singleton & Section~\ref{sec:design} \\
+  MVC & JavaFX views, controllers and models (Section~\ref{sec:design}) \\
+  User control panel & DON-8 \\
+  Client requirements & This document \\
+  CRUD lookup tables & DON-7 \\
+  \bottomrule
+\end{tabularx}
+
+\end{document}

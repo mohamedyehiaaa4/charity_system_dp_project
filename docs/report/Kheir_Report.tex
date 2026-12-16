@@ -1,0 +1,395 @@
+% Phase 1 project report for Kheir, the Food Donation Management System.
+% Compile with pdflatex from this folder (run twice for the table of contents):
+%   pdflatex Kheir_Report.tex
+% The class diagrams are read from ../diagrams.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{pdflscape}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../diagrams/}}
+
+\newcommand{\systemname}{Kheir}
+\newcommand{\docdate}{3 November 2026}
+
+% \diagram[options]{file}: a class diagram exported from draw.io into ../diagrams.
+% Until the file is exported, a framed placeholder is shown so the document still compiles.
+\newcommand{\diagram}[2][]{%
+  \IfFileExists{../diagrams/#2}%
+    {\includegraphics[#1]{#2}}%
+    {\fbox{\parbox{0.6\linewidth}{\centering\vspace{2em}Export \texttt{#2} from draw.io\vspace{2em}}}}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{3em}  % long class names can't be hyphenated
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\systemname{} -- Phase 1 Report}
+\fancyhead[R]{CSE336}
+\fancyfoot[C]{\thepage}
+
+\definecolor{codebg}{RGB}{246,246,246}
+\definecolor{codekw}{RGB}{0,51,153}
+\definecolor{codecm}{RGB}{110,110,110}
+\lstset{
+  language=Java,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codebg},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=8pt,
+  belowskip=8pt
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------- title page
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\Large CSE336 -- Software Design Patterns\par}
+  \vspace{0.4cm}
+  {\large Major Assessment Task -- Phase 1\par}
+  \vspace{2cm}
+  {\Huge\bfseries \systemname\par}
+  \vspace{0.4cm}
+  {\LARGE Food Donation Management System\par}
+  \vspace{1cm}
+  {\Large Project Report\par}
+  \vspace{0.3cm}
+  {\large \docdate\par}
+  \vspace{2cm}
+
+  {\large\bfseries Team\par}
+  \vspace{0.4cm}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Name} & \textbf{Student ID} \\
+    \midrule
+    Omar Mohamed Alashry   & 22P0197 \\
+    Mohamed Yehia Zakaria  & 22P0064 \\
+    Ahmed Wael Raafat      & 22P0221 \\
+    Mark Edward Aziz       & 22P0181 \\
+    Ezzeldin Ismail Kaoud  & 22P0141 \\
+    Jana Hany Elshafie     & 22P0235 \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ================================================================ 1
+\section{What We Built}
+
+For this project we built \systemname, a desktop app for a food charity. Donors sign up, give food or money, and follow their donation until it is delivered. A coordinator from the charity reviews every donation, approves or rejects it, and tracks it through pickup and delivery. Everyone involved gets notified along the way, by in-app message, email or SMS, depending on what they picked.
+
+The app is written in Java 17, with a JavaFX interface and a SQLite database. Email and SMS are not really sent; they are written to log files so we can see them without needing a real provider.
+
+The full system has more modules (beneficiaries, volunteers, events, payment and admin), and all of them are in our requirements document. For Phase 1 we focused on one module, \textbf{Donation Management}, and built it properly with the five Phase 1 patterns plus MVC. The rest comes in Phase 2.
+
+What works in Phase 1:
+\begin{itemize}[nosep]
+  \item Donor registration and sign-in by email.
+  \item Four kinds of food donation (cooked meal, packaged, fresh produce, refrigerated / frozen) and money donations.
+  \item Optional extras on a food donation (home pickup, refrigerated transport, urgent priority, special packaging) that raise its priority.
+  \item The full donation lifecycle: Submitted, then Approved or Rejected, then Picked up, then Delivered.
+  \item Notifications on every donation event, plus a near-expiry warning for food that expires within 48 hours.
+  \item Receipts for accepted donations and a yearly summary for tax purposes.
+  \item A donor control panel and a coordinator dashboard.
+  \item Add, edit and delete screens for the food category and storage type lookup tables.
+\end{itemize}
+
+% ================================================================ 2
+\section{How We Chose the Patterns}
+
+The course told us which patterns Phase 1 had to use. The real question was \emph{where} each one fits. We didn't want to force a pattern into a place where it doesn't belong just to tick a box, so for each one we looked for a problem in our system that the pattern actually solves. This section goes through each one: the problem, why the pattern fits it, and how we built it.
+
+% ---------------------------------------------------------------- Factory
+\subsection{Factory Method: creating donations}
+
+\textbf{The problem.} We have five kinds of donation: cooked meal, refrigerated, fresh produce, packaged and money. The donation form gives us a type and a pile of input, and we need the right class out of it. The input also needs checking first (is there a quantity, is the pickup window valid, and so on). We didn't want every screen or service doing its own \texttt{new CookedFoodDonation(...)} and its own checks.
+
+\textbf{How it went.} Our first version was one \texttt{DonationFactory} with a \texttt{switch} on the type. It worked, but every new type meant editing that switch, and the course pattern is the Factory \emph{Method}, not just a factory class. So in a second commit we changed it to proper Factory Method creators:
+
+\begin{itemize}[nosep]
+  \item \texttt{DonationCreator} is an abstract class with a shared \texttt{buildDonation()} method that fills in the common fields, and an abstract \texttt{createDonation()} method (the factory method).
+  \item Each type has its own creator (\texttt{CookedFoodCreator}, \texttt{MoneyDonationCreator}, \ldots) that only decides which class to create.
+  \item \texttt{DonationFactory} stays as the one entry point. It validates the input, picks the creator for the type and hands the work over.
+\end{itemize}
+
+\begin{lstlisting}
+abstract class DonationCreator {
+    final Donation buildDonation(DonationRequest data) {
+        Donation donation = createDonation(data);   // subclass decides the class
+        donation.setDonor(data.getDonor());
+        // ... copy the shared food fields ...
+        return donation;
+    }
+
+    // the factory method
+    protected abstract Donation createDonation(DonationRequest data);
+}
+\end{lstlisting}
+
+Adding a new food type now means one new donation class and one new creator, and nothing else has to change. The factory also gave us a good place for small rules, like using the donor's own address when the pickup address is left empty.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{01-factory.png}
+  \caption{Factory Method in our code}
+\end{figure}
+
+% ---------------------------------------------------------------- Decorator
+\subsection{Decorator: donation add-ons}
+
+\textbf{The problem.} A food donation can have any mix of four extras: home pickup (+1 priority), refrigerated transport (+1), urgent priority (+5) and special packaging (+0). Each extra changes the donation's description and priority. If we made a subclass for every combination, we would need 16 versions of each food type, which is obviously not happening. Boolean flags on \texttt{Donation} would work, but then every new extra means editing \texttt{Donation} itself and adding more \texttt{if}s.
+
+\textbf{Why Decorator.} This is exactly what Decorator is for: adding behaviour to one object at runtime, in any combination, without touching its class. Each extra is a small class that wraps a donation and adds its part.
+
+\begin{lstlisting}
+public class UrgentPriority extends DonationDecorator {
+    @Override
+    public String getDescription() {
+        return wrapped.getDescription() + " + Urgent priority";
+    }
+
+    @Override
+    public int getPriority() {
+        // the wrapped donation's priority, plus our bonus
+        return wrapped.getPriority() + 5;
+    }
+}
+\end{lstlisting}
+
+Since the decorators extend \texttt{Donation} too, the rest of the code doesn't care whether a donation is wrapped or not. The donor sees the new priority live on the form as they tick the boxes.
+
+There were two details we had to agree on. First, the wrapping \textbf{order} is always the order of the \texttt{AddOn} enum, and duplicates are ignored, so the same choices always give the same description. Second, the database stores the extras as a list of names in one column (e.g.\ \texttt{HOME\_PICKUP,URGENT\_PRIORITY}), and when a donation is loaded the factory wraps it again.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{02-decorator.png}
+  \caption{Decorator in our code}
+\end{figure}
+
+% ---------------------------------------------------------------- Singleton
+\subsection{Singleton: the database connection}
+
+\textbf{The problem.} The whole app works with one SQLite file. If every repository opened its own connection, we would have several connections to the same file fighting over it, and SQLite is not happy with that, especially since the expiry check runs on a background thread.
+
+\textbf{Why Singleton.} We want exactly one connection for the whole program, shared by everyone. \texttt{DatabaseConnection} has a private constructor and a static \texttt{getInstance()} method that always returns the same object.
+
+\textbf{What we did to keep it testable.} The usual complaint about Singleton is that it is hard to test, because classes reach out and grab the global instance. We avoided that by agreeing that \emph{only} the start-up wiring class calls \texttt{getInstance()}. The repositories get the connection through their constructor, so in tests we can give them a mock connection pointing at a temporary test database. To deal with the background thread, every repository method wraps its database work in \texttt{synchronized (db) \{ ... \}}, so the expiry scheduler and the main code never use the connection at the same moment.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{03-singleton.png}
+  \caption{Singleton in our code}
+\end{figure}
+
+% ---------------------------------------------------------------- Observer
+\subsection{Observer: donation events}
+
+\textbf{The problem.} Lots of people care when something happens to a donation. A new donation should alert the coordinator and the volunteers. A status change should tell the donor. A rejection tells the donor why, an approval sends them a receipt, and food that is about to expire should alert the coordinator. If \texttt{DonationService} called all of these directly, it would be a mess, and every new reaction would mean editing the service again.
+
+\textbf{Why Observer.} \texttt{DonationService} is the subject. It just announces ``this happened'' as a \texttt{DonationEvent}, and the observers decide for themselves whether they care:
+
+\begin{itemize}[nosep]
+  \item \texttt{CoordinatorDashboardObserver}: new donations and near-expiry warnings.
+  \item \texttt{VolunteerNotificationObserver}: new donations, so a volunteer can plan a pickup.
+  \item \texttt{DonorNotificationObserver}: status changes and rejections.
+  \item \texttt{ReceiptObserver}: sends the receipt when a donation is approved. This one was added later, and we didn't have to change \texttt{DonationService} at all to add it, which was a nice proof that the pattern was doing its job.
+\end{itemize}
+
+We attach the observers once, at start-up. We also made sure that if one observer crashes (for example the SMS log file is locked), the others still get the event:
+
+\begin{lstlisting}
+public void notifyObservers(DonationEvent event) {
+    for (DonationObserver observer : observers) {
+        // one failing observer must not stop the others
+        try {
+            observer.update(event);
+        } catch (RuntimeException e) {
+            System.err.println("Observer " + ... + " failed: " + e.getMessage());
+        }
+    }
+}
+\end{lstlisting}
+
+The near-expiry warning is fired by a small \texttt{ExpiryScheduler} that runs the check every 60 seconds. It warns once per donation, and skips money donations and donations that are already rejected, delivered or expired.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{04-observer.png}
+  \caption{Observer in our code}
+\end{figure}
+
+% ---------------------------------------------------------------- Strategy
+\subsection{Strategy: notification channels}
+
+\textbf{The problem.} Every user picks how they want to be notified: in-app, email or SMS. The observers know \emph{what} to say, but they shouldn't need to know \emph{how} it gets delivered. Users can also change their channel in their profile at any time, and the next message should go out the new way.
+
+\textbf{Why Strategy.} Each channel is a separate strategy class behind one \texttt{NotificationStrategy} interface:
+\begin{itemize}[nosep]
+  \item \texttt{InAppNotification} puts the message in the user's inbox inside the app;
+  \item \texttt{EmailNotification} writes it to the email log;
+  \item \texttt{SmsNotification} writes it to the SMS log.
+\end{itemize}
+\texttt{NotificationService} is the context: it holds the three strategies and, for each message, picks the one matching the recipient's current preference. Switching channels is just picking a different object at runtime, so there are no channel checks scattered around the code.
+
+We added two safety rules. If a recipient's preference is missing, the service falls back to in-app, which always works. And a user can't choose SMS unless their profile has a phone number.
+
+This is also where the patterns connect: the observers decide who needs to hear about an event, and then hand the message to \texttt{NotificationService}, which decides how to deliver it.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\textwidth]{05-strategy.png}
+  \caption{Strategy in our code}
+\end{figure}
+
+% ---------------------------------------------------------------- MVC
+\subsection{MVC: the GUI}
+
+\textbf{How we planned for it.} We knew the GUI would come after the patterns, so from the start we kept anything to do with screens out of the model code. The \texttt{model} packages were the Model, and an empty \texttt{controller} folder was waiting for later. That meant we could add the whole JavaFX interface afterwards without changing the pattern code.
+
+\textbf{How it is split now.}
+\begin{itemize}
+  \item \textbf{Model:} everything that runs without the GUI. That's the domain objects (\texttt{model}), the business logic (\texttt{service}), the database code (\texttt{persistence}) and the notification channels (\texttt{notification}). None of these packages imports JavaFX, which is also why all our tests run without opening a window.
+  \item \textbf{View:} one FXML file per screen, the stylesheet, and a few view helpers (in the \texttt{view} package).
+  \item \textbf{Controller:} one controller per screen, plus the class that switches between screens and the one that remembers who is signed in.
+\end{itemize}
+
+\textbf{Things we fixed along the way.} When we went back over the structure, we found two places that didn't follow the split cleanly. Two controllers (the lookup tables screen and the new donation screen) were talking to the lookup repository directly, while every other controller went through a service. We added a small \texttt{LookupService} so all controllers now go through the service layer. We also had a \texttt{ui} package that mixed view helpers with controller classes, so we split it between \texttt{view} and \texttt{controller}. One more thing we had to get straight: the \texttt{model} folder is not the whole Model. In MVC terms, \texttt{service}, \texttt{persistence} and \texttt{notification} are part of the Model too.
+
+\begin{figure}[H]
+  \centering
+  \diagram[width=0.85\textwidth]{06-mvc.pdf}
+  \caption{MVC, using the \textit{My donations} screen as an example}
+\end{figure}
+
+% ================================================================ 3
+\section{How It All Fits Together}
+
+One class, \texttt{AppContext}, builds every object once when the app starts and connects them. It's the only place that knows about all the parts, which is why the rest of the code can stay small and focused. Following one donation from start to finish:
+
+\begin{enumerate}
+  \item The donor fills in the \textit{New donation} screen. Its controller passes the input to \texttt{DonationService}.
+  \item \texttt{DonationService} asks \texttt{DonationFactory} for the right donation object (\textbf{Factory Method}) and wraps it with the chosen extras (\textbf{Decorator}).
+  \item The donation is saved through \texttt{DonationRepository}, which uses the one shared connection (\textbf{Singleton}).
+  \item \texttt{DonationService} fires a \textit{donation submitted} event. The coordinator and volunteer observers pick it up (\textbf{Observer}).
+  \item Each observer asks \texttt{NotificationService} to send a message, which goes out on each person's chosen channel (\textbf{Strategy}).
+  \item The coordinator sees the new donation on the dashboard, approves it, and the whole thing repeats for the status change and the receipt.
+\end{enumerate}
+
+The whole-system class diagram is split into six pages, shown on the landscape pages that follow.
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9a.pdf}
+    \caption{Packages and their dependencies}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued on the next pages)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9b.pdf}
+    \caption{Application start-up and the MVC layer}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9c.pdf}
+    \caption{Donations, add-ons, lookup tables and receipts}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9d.pdf}
+    \caption{Services, donation events and persistence}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9e.pdf}
+    \caption{Users and notifications}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9f.pdf}
+    \caption{Phase 2 modules (planned)}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\end{landscape}
+
+% ================================================================ 4
+\section{Testing}
+
+Everyone wrote tests for their own part with JUnit 5, and used Mockito to fake the parts that weren't ready yet. Because almost every class gets its collaborators through the constructor, it was easy to swap in a mock or a test database. The repository tests run against a real SQLite file in a temporary folder, created fresh for each test from our schema and seed scripts.
+
+We ended Phase 1 with 149 test methods in 18 test classes, covering the factory, the decorators, the repositories, the services, the observers, the notification channels and the settings file. All of them pass with \texttt{mvn test}.
+
+% ================================================================ 5
+\section{Challenges and What We Learned}
+
+\begin{itemize}
+  \item \textbf{Agreeing on signatures first was worth it.} Doing the full class and method setup before anyone wrote real code felt slow at the start, but it meant six people could work at the same time and the merge at the end went smoothly.
+  \item \textbf{A factory class is not the same as Factory Method.} Our first factory was one big \texttt{switch}. Moving to separate creators taught us the difference between the two and made adding types easier.
+  \item \textbf{Singleton is easy to overuse.} Calling \texttt{getInstance()} from everywhere would have made our tests painful. Keeping it to one place gave us the single connection without losing testability.
+  \item \textbf{Saving decorated objects takes some thought.} A decorator chain lives in memory, but the database needs plain data. We had to decide how to store the extras and rebuild the same chain when loading.
+  \item \textbf{Background threads and one connection.} The expiry scheduler runs on its own thread, so we had to make sure it and the main code never use the database at the same time.
+  \item \textbf{Following MVC strictly is harder than it looks.} Even after building with MVC in mind, a review found controllers skipping the service layer. Checking which package imports which turned out to be a quick way to catch that.
+\end{itemize}
+
+% ================================================================ 6
+\section{What's Next}
+
+In Phase 2 we will add the Beneficiary, Volunteer and Event Management modules, the Payment module for money donations, the Admin pages for managing users and roles, and passwords for sign-in. We will also apply the Phase 2 design patterns as we cover them in the lectures. Because the Phase 1 code is already split into clear layers, and new reactions and channels can be added without editing existing classes, we expect most of Phase 2 to plug into what we have instead of rewriting it.
+
+\end{document}
