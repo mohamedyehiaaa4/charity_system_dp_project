@@ -28,4 +28,7 @@ public interface DonationOperations {
     void markPickedUp(User caller, long id);
 
     void markDelivered(User caller, long id);
+
+    /** DON-6: runs the near-expiry check now and returns the donations newly warned about. */
+    List<Donation> checkExpiringDonations(User caller);
 }

@@ -139,6 +139,12 @@ public class DonationService implements DonationSubject, DonationOperations {
         changeStatus(caller, id, DonationState::deliver, null);
     }
 
+    /** The coordinator's "check now" button; the proxy has already checked the caller. */
+    @Override
+    public List<Donation> checkExpiringDonations(User caller) {
+        return checkExpiringDonations();
+    }
+
     /**
      * Fires NEAR_EXPIRY for active food donations that expire within the warning window
      * and haven't been warned about yet. Returns the donations warned about in this call.

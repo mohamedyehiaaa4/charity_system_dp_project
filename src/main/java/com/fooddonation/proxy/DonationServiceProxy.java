@@ -64,6 +64,12 @@ public class DonationServiceProxy implements DonationOperations {
         real.markDelivered(caller, id);
     }
 
+    @Override
+    public List<Donation> checkExpiringDonations(User caller) {
+        requireRole(caller, Role.COORDINATOR);
+        return real.checkExpiringDonations(caller);
+    }
+
     //Protection proxy
     private static void requireRole(User caller, Role... allowed) {
         if (caller == null) {

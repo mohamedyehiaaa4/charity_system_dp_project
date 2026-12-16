@@ -9,7 +9,7 @@ import com.fooddonation.model.donation.addon.AddOn;
 import com.fooddonation.model.lookup.FoodCategory;
 import com.fooddonation.model.lookup.LookupType;
 import com.fooddonation.model.lookup.StorageType;
-import com.fooddonation.service.DonationService;
+import com.fooddonation.service.DonationOperations;
 import com.fooddonation.service.LookupService;
 import com.fooddonation.view.Controls;
 import com.fooddonation.view.Formats;
@@ -56,7 +56,7 @@ public class SubmitDonationController implements Refreshable {
             AddOn.URGENT_PRIORITY, "Close to expiry, handle it first",
             AddOn.SPECIAL_PACKAGING, "Needs containers or labels");
 
-    private final DonationService donations;
+    private final DonationOperations donations;
     private final DonationFactory factory;
     private final LookupService lookups;
     private final Session session;
@@ -105,7 +105,7 @@ public class SubmitDonationController implements Refreshable {
     @FXML private Button submitButton;
     @FXML private Label message;
 
-    public SubmitDonationController(DonationService donations, DonationFactory factory, LookupService lookups,
+    public SubmitDonationController(DonationOperations donations, DonationFactory factory, LookupService lookups,
                                     Session session) {
         this.donations = donations;
         this.factory = factory;
