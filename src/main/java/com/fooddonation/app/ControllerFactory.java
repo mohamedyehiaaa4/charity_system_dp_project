@@ -44,7 +44,7 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
         controllers.put(DonorPanelController.class, () -> new DonorPanelController(session, navigator));
         controllers.put(SubmitDonationController.class,
                 () -> new SubmitDonationController(app.getDonationService(), app.getFactory(),
-                        app.getLookupService(), session));
+                        app.getLookupService(), app.getDonationFacade(), session));
         controllers.put(MyDonationsController.class,
                 () -> new MyDonationsController(app.getDonationService(), app.getReceipts(), session));
         controllers.put(ProfileController.class, () -> new ProfileController(app.getAuth(), session));
