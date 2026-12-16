@@ -22,7 +22,7 @@ import com.fooddonation.service.PaymentService;
 import com.fooddonation.service.UserAdminService;
 import com.fooddonation.service.UserAdministration;
 import com.fooddonation.service.VolunteerService;
-import com.fooddonation.service.donationevent.CoordinatorDashboardObserver;
+import com.fooddonation.service.donationevent.CoordinatorNotificationObserver;
 import com.fooddonation.service.donationevent.DonorNotificationObserver;
 import com.fooddonation.service.donationevent.ReceiptObserver;
 import com.fooddonation.service.donationevent.VolunteerNotificationObserver;
@@ -98,7 +98,7 @@ public class AppContext implements AutoCloseable {
         receipts = new ReceiptService(donations, clock);
         lookupService = new LookupService(lookups);
         // observers are attached once, here
-        donationService.attach(new CoordinatorDashboardObserver(notifications, users, config.coordinatorEmail()));
+        donationService.attach(new CoordinatorNotificationObserver(notifications, users, config.coordinatorEmail()));
         donationService.attach(new DonorNotificationObserver(notifications));
         donationService.attach(new VolunteerNotificationObserver(notifications, config.volunteers()));
         donationService.attach(new ReceiptObserver(receipts, notifications));

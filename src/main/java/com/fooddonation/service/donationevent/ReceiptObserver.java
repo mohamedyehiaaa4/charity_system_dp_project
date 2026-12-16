@@ -1,6 +1,5 @@
 package com.fooddonation.service.donationevent;
 
-import com.fooddonation.model.lookup.DonationStatus;
 import com.fooddonation.model.receipt.DonationReceipt;
 import com.fooddonation.notification.NotificationService;
 import com.fooddonation.service.ReceiptService;
@@ -17,8 +16,7 @@ public class ReceiptObserver implements DonationObserver {
 
     @Override
     public void update(DonationEvent event) {
-        if (event.getType() == EventType.STATUS_CHANGED
-                && DonationStatus.APPROVED.equals(event.getDonation().getStatus().getName())) {
+        if (event.getType() == DonationEventType.DONATION_APPROVED) {
             DonationReceipt receipt = receipts.receiptFor(event.getDonation());
             notifications.notifyByPreference(event.getDonation().getDonor().toRecipient(),
                     "Donation receipt " + receipt.getReceiptNumber(), receipt.toText());

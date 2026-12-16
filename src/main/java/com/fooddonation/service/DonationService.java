@@ -4,12 +4,14 @@ import com.fooddonation.model.donation.addon.AddOn;
 import com.fooddonation.service.donationevent.DonationEvent;
 import com.fooddonation.service.donationevent.DonationObserver;
 import com.fooddonation.service.donationevent.DonationSubject;
-import com.fooddonation.service.donationevent.EventType;
+import com.fooddonation.service.donationevent.DonationEventType;
 import com.fooddonation.service.donationevent.MessageTemplates;
 import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.DonationFactory;
 import com.fooddonation.model.donation.DonationRequest;
 import com.fooddonation.model.donation.DonationType;
+import com.fooddonation.model.donation.state.DonationState;
+import com.fooddonation.model.donation.state.DonationStates;
 import com.fooddonation.model.lookup.DonationStatus;
 import com.fooddonation.model.lookup.LookupType;
 import com.fooddonation.model.user.Donor;
@@ -27,6 +29,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.UnaryOperator;
 
 /**
  * Observer pattern: the Subject. Runs the donation lifecycle and tells every attached
@@ -101,7 +104,7 @@ public class DonationService implements DonationSubject, DonationOperations {
         donation.setStatus(status(DonationStatus.SUBMITTED));
         donation.setCreatedAt(LocalDateTime.now(clock));
         Donation saved = donations.save(donation);
-        fire(EventType.DONATION_SUBMITTED, saved);
+        fire(DonationEventType.DONATION_SUBMITTED, saved);
         return saved;
     }
 
@@ -118,22 +121,22 @@ public class DonationService implements DonationSubject, DonationOperations {
     }
 
     public void approve(User caller, long id) {
-        changeStatus(caller, id, DonationStatus.SUBMITTED, DonationStatus.APPROVED, null);
+        changeStatus(caller, id, DonationState::approve, null);
     }
 
     public void reject(User caller, long id, String reason) {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("A reason is required to reject a donation");
         }
-        changeStatus(caller, id, DonationStatus.SUBMITTED, DonationStatus.REJECTED, reason.trim());
+        changeStatus(caller, id, DonationState::reject, reason.trim());
     }
 
     public void markPickedUp(User caller, long id) {
-        changeStatus(caller, id, DonationStatus.APPROVED, DonationStatus.PICKED_UP, null);
+        changeStatus(caller, id, DonationState::pickUp, null);
     }
 
     public void markDelivered(User caller, long id) {
-        changeStatus(caller, id, DonationStatus.PICKED_UP, DonationStatus.DELIVERED, null);
+        changeStatus(caller, id, DonationState::deliver, null);
     }
 
     /**
@@ -147,27 +150,28 @@ public class DonationService implements DonationSubject, DonationOperations {
         for (Donation donation : donations.findAll()) {
             if (isNearExpiry(donation, now) && warned.add(donation.getId())) {
                 newlyWarned.add(donation);
-                fire(EventType.NEAR_EXPIRY, donation);
+                fire(DonationEventType.NEAR_EXPIRY, donation);
             }
         }
         return newlyWarned;
     }
 
-    // The whole lifecycle: each move is only allowed from one status, so final statuses can't change.
-    private void changeStatus(User caller, long id, String from, String to, String reason) {
+    // The current status's state decides if the move is allowed and what comes next (State pattern).
+    private void changeStatus(User caller, long id, UnaryOperator<DonationState> move, String reason) {
         requireCoordinator(caller);
         Donation donation = donations.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("No donation with id " + id));
-        String current = donation.getStatus() == null ? null : donation.getStatus().getName();
-        if (!from.equals(current)) {
-            throw new IllegalStateException("Can't move donation " + id + " from " + current + " to " + to);
-        }
+        String to = move.apply(DonationStates.forStatus(donation.getStatus().getName())).statusName();
         DonationStatus next = status(to);
         donations.updateStatus(id, next, reason);
         // the repository only updates the database, so keep our copy in step before telling anyone
         donation.setStatus(next);
         donation.setRejectionReason(reason);
-        fire(to.equals(DonationStatus.REJECTED) ? EventType.DONATION_REJECTED : EventType.STATUS_CHANGED, donation);
+        fire(switch (to) {
+            case DonationStatus.APPROVED -> DonationEventType.DONATION_APPROVED;
+            case DonationStatus.REJECTED -> DonationEventType.DONATION_REJECTED;
+            default -> DonationEventType.STATUS_CHANGED;
+        }, donation);
     }
 
     private boolean isNearExpiry(Donation donation, LocalDateTime now) {
@@ -188,7 +192,7 @@ public class DonationService implements DonationSubject, DonationOperations {
                 .orElseThrow(() -> new IllegalStateException("Missing system status " + name));
     }
 
-    private void fire(EventType type, Donation donation) {
+    private void fire(DonationEventType type, Donation donation) {
         notifyObservers(new DonationEvent(type, donation, MessageTemplates.message(type, donation),
                 LocalDateTime.now(clock)));
     }
