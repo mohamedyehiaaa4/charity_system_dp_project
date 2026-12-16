@@ -1,87 +1,89 @@
-<mxfile host="65bd71144e">
-    <diagram name="Overview" id="overview">
-        <mxGraphModel dx="258" dy="237" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" background="#FFFFFF" math="0" shadow="0">
-            <root>
-                <mxCell id="0"/>
-                <mxCell id="1" parent="0"/>
-                <mxCell id="c3" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;fontFamily=Arial;" value="Singleton - one shared database connection" vertex="1">
-                    <mxGeometry height="30" width="398" x="40" y="20" as="geometry"/>
-                </mxCell>
-                <mxCell id="c4" edge="1" parent="1" source="cls_AppContext" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.1149;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DonationRepository" value="passes db in">
-                    <mxGeometry relative="1" x="0.4" as="geometry">
-                        <Array as="points">
-                            <mxPoint x="400" y="170"/>
-                            <mxPoint x="191" y="170"/>
-                        </Array>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="c5" edge="1" parent="1" source="cls_AppContext" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.4618;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_UserRepository" value="passes db in">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="c6" edge="1" parent="1" source="cls_AppContext" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.8851;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_LookupRepository" value="passes db in">
-                    <mxGeometry relative="1" x="0.4" as="geometry">
-                        <Array as="points">
-                            <mxPoint x="534" y="170"/>
-                            <mxPoint x="749" y="170"/>
-                        </Array>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="c7" edge="1" parent="1" source="cls_AppContext" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;dashed=1;exitX=1.0;exitY=0.4894;exitDx=0;exitDy=0;entryX=1.0;entryY=0.4787;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="getInstance()">
-                    <mxGeometry relative="1" x="0.3" as="geometry">
-                        <Array as="points">
-                            <mxPoint x="930" y="103"/>
-                            <mxPoint x="930" y="470"/>
-                        </Array>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="c8" edge="1" parent="1" source="cls_DonationRepository" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.1333;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="">
-                    <mxGeometry relative="1" as="geometry">
-                        <Array as="points">
-                            <mxPoint x="191" y="345"/>
-                            <mxPoint x="360" y="345"/>
-                        </Array>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="c9" edge="1" parent="1" source="cls_UserRepository" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.498;exitY=1.0;exitDx=0;exitDy=0;entryX=0.52;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="c10" edge="1" parent="1" source="cls_LookupRepository" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.8667;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="">
-                    <mxGeometry relative="1" as="geometry">
-                        <Array as="points">
-                            <mxPoint x="749" y="345"/>
-                            <mxPoint x="580" y="345"/>
-                        </Array>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="c11" edge="1" parent="1" source="cls_DatabaseConnection" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=1.0;exitY=0.6373;exitDx=0;exitDy=0;entryX=1.0;entryY=0.8088;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="instance">
-                    <mxGeometry relative="1" as="geometry">
-                        <Array as="points">
-                            <mxPoint x="690" y="510"/>
-                            <mxPoint x="690" y="545"/>
-                        </Array>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="c12" connectable="0" parent="c11" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;labelBackgroundColor=#FFFFFF;" value="1" vertex="1">
-                    <mxGeometry relative="1" x="0.85" as="geometry">
-                        <mxPoint y="-9" as="offset"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="cls_DatabaseConnection" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&amp;laquo;Singleton&amp;raquo;&lt;br&gt;&lt;b&gt;DatabaseConnection&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;&lt;u&gt;- instance : DatabaseConnection&lt;/u&gt;&lt;br&gt;- connection : Connection&lt;br&gt;- dbPath : String&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;- DatabaseConnection()&lt;br&gt;&lt;u&gt;+ getInstance() : DatabaseConnection&lt;/u&gt;&lt;br&gt;+ getConnection() : Connection&lt;br&gt;+ initialize()&lt;br&gt;+ reset()&lt;br&gt;+ close()&lt;br&gt;&lt;u&gt;- loadDbPath() : String&lt;/u&gt;&lt;/p&gt;" vertex="1">
-                    <mxGeometry height="204" width="300" x="320" y="380" as="geometry"/>
-                </mxCell>
-                <mxCell id="cls_AppContext" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;AppContext&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;- db : DatabaseConnection&lt;/p&gt;" vertex="1">
-                    <mxGeometry height="47" width="174" x="380" y="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="cls_DonationRepository" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;DonationRepository&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;+ save(donation) : Donation&lt;br&gt;+ findById(id) : Optional&amp;lt;Donation&amp;gt;&lt;br&gt;+ findByDonor(donorId) : List&amp;lt;Donation&amp;gt;&lt;br&gt;+ updateStatus(id, status, reason)&lt;/p&gt;" vertex="1">
-                    <mxGeometry height="92" width="262" x="60" y="220" as="geometry"/>
-                </mxCell>
-                <mxCell id="cls_UserRepository" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;UserRepository&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;+ save(user) : User&lt;br&gt;+ findByEmail(email) : Optional&amp;lt;User&amp;gt;&lt;/p&gt;" vertex="1">
-                    <mxGeometry height="62" width="249" x="352" y="220" as="geometry"/>
-                </mxCell>
-                <mxCell id="cls_LookupRepository" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;LookupRepository&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;+ create(caller, type, name)&lt;br&gt;+ readAll(type)&lt;br&gt;+ update(caller, type, id, newName)&lt;br&gt;+ delete(caller, type, id)&lt;/p&gt;" vertex="1">
-                    <mxGeometry height="92" width="236" x="631" y="220" as="geometry"/>
-                </mxCell>
-            </root>
-        </mxGraphModel>
-    </diagram>
+<mxfile host="app.diagrams.net">
+  <diagram name="Overview" id="overview">
+    <mxGraphModel dx="757" dy="413" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c3" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontStyle=1;fontSize=16;fontFamily=Arial;" value="Singleton - one shared database connection" vertex="1">
+          <mxGeometry height="30" width="398" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" edge="1" parent="1" source="cls_AppContext" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.1149;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DonationRepository" value="passes db in">
+          <mxGeometry relative="1" x="0.4" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="170" />
+              <mxPoint x="191" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c5" edge="1" parent="1" source="cls_AppContext" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.4618;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_UserRepository" value="passes db in">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" edge="1" parent="1" source="cls_AppContext" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.8851;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_LookupRepository" value="passes db in">
+          <mxGeometry relative="1" x="0.4" as="geometry">
+            <Array as="points">
+              <mxPoint x="534" y="170" />
+              <mxPoint x="749" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c7" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;dashed=1;exitX=1.0;exitY=0.4894;exitDx=0;exitDy=0;entryX=1;entryY=0.441;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;entryPerimeter=0;" target="cls_DatabaseConnection" value="getInstance()">
+          <mxGeometry relative="1" x="0.3" as="geometry">
+            <Array as="points">
+              <mxPoint x="937" y="103" />
+              <mxPoint x="937" y="470" />
+            </Array>
+            <mxPoint x="561" y="103.0018" as="sourcePoint" />
+            <mxPoint x="627" y="477.6548" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c8" edge="1" parent="1" source="cls_DonationRepository" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.1333;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="191" y="345" />
+              <mxPoint x="360" y="345" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c9" edge="1" parent="1" source="cls_UserRepository" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.498;exitY=1.0;exitDx=0;exitDy=0;entryX=0.52;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" edge="1" parent="1" source="cls_LookupRepository" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.8667;entryY=0.0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="749" y="345" />
+              <mxPoint x="580" y="345" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c11" edge="1" parent="1" source="cls_DatabaseConnection" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;jumpStyle=arc;jumpSize=8;fontFamily=Arial;fontSize=11;strokeColor=#000000;endArrow=open;endFill=0;endSize=10;exitX=1.0;exitY=0.6373;exitDx=0;exitDy=0;entryX=1.0;entryY=0.8088;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" target="cls_DatabaseConnection" value="instance">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="510" />
+              <mxPoint x="690" y="545" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c12" connectable="0" parent="c11" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;labelBackgroundColor=#FFFFFF;" value="1" vertex="1">
+          <mxGeometry relative="1" x="0.85" as="geometry">
+            <mxPoint y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cls_DatabaseConnection" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&amp;laquo;Singleton&amp;raquo;&lt;br&gt;&lt;b&gt;DatabaseConnection&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;&lt;u&gt;- instance : DatabaseConnection&lt;/u&gt;&lt;br&gt;- connection : Connection&lt;br&gt;- dbPath : String&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;- DatabaseConnection()&lt;br&gt;&lt;u&gt;+ getInstance() : DatabaseConnection&lt;/u&gt;&lt;br&gt;+ getConnection() : Connection&lt;br&gt;+ initialize()&lt;br&gt;+ reset()&lt;br&gt;+ close()&lt;br&gt;&lt;u&gt;- loadDbPath() : String&lt;/u&gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="204" width="300" x="320" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AppContext" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;AppContext&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;- db : DatabaseConnection&lt;/p&gt;" vertex="1">
+          <mxGeometry height="47" width="174" x="380" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_DonationRepository" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;DonationRepository&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;+ save(donation) : Donation&lt;br&gt;+ findById(id) : Optional&amp;lt;Donation&amp;gt;&lt;br&gt;+ findByDonor(donorId) : List&amp;lt;Donation&amp;gt;&lt;br&gt;+ updateStatus(id, status, reason)&lt;/p&gt;" vertex="1">
+          <mxGeometry height="92" width="262" x="60" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_UserRepository" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;UserRepository&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;+ save(user) : User&lt;br&gt;+ findByEmail(email) : Optional&amp;lt;User&amp;gt;&lt;/p&gt;" vertex="1">
+          <mxGeometry height="62" width="249" x="352" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LookupRepository" parent="1" style="verticalAlign=top;align=left;overflow=fill;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;" value="&lt;p style=&quot;margin:0;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;LookupRepository&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot; style=&quot;border-style:solid;&quot;&gt;&lt;p style=&quot;margin:0;margin-left:6px;&quot;&gt;+ create(caller, type, name)&lt;br&gt;+ readAll(type)&lt;br&gt;+ update(caller, type, id, newName)&lt;br&gt;+ delete(caller, type, id)&lt;/p&gt;" vertex="1">
+          <mxGeometry height="92" width="236" x="631" y="220" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
 </mxfile>
