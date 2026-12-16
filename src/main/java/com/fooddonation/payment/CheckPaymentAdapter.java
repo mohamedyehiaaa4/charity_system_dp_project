@@ -9,7 +9,7 @@ import com.fooddonation.payment.external.ClearanceSlip;
 import java.math.BigDecimal;
 
 /**
- * Adapter pattern, the Adapter (owner: Wael). Makes the check clearing service (double amounts,
+ * Adapter pattern. Makes the check clearing service (double amounts,
  * answers with a slip) look like our PaymentGateway.
  */
 public class CheckPaymentAdapter implements PaymentGateway {
