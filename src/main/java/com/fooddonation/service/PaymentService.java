@@ -65,6 +65,7 @@ public class PaymentService {
         payment.setReference(result.getReference());
         payment.setPaidAt(LocalDateTime.now(clock));
         payment.setSuccessful(result.isSuccessful());
+        payment.setMessage(result.getMessage());
 
         // 6. save it, successful or not
         return payments.save(payment);
