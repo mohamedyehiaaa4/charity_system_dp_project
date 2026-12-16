@@ -2,7 +2,7 @@ package com.fooddonation.service.donationevent;
 
 import com.fooddonation.notification.NotificationService;
 
-/** Tells the donor when their donation's status changes or it is rejected (with the reason). */
+/** Tells the donor when their donation's status changes is approved or rejected (with the reason). */
 public class DonorNotificationObserver implements DonationObserver {
     private final NotificationService notifications;
 
@@ -12,7 +12,9 @@ public class DonorNotificationObserver implements DonationObserver {
 
     @Override
     public void update(DonationEvent event) {
-        if (event.getType() == EventType.STATUS_CHANGED || event.getType() == EventType.DONATION_REJECTED) {
+        DonationEventType type = event.getType();
+        if (type == DonationEventType.DONATION_APPROVED || type == DonationEventType.STATUS_CHANGED
+                || type == DonationEventType.DONATION_REJECTED) {
             notifications.notifyByPreference(event.getDonation().getDonor().toRecipient(),
                     MessageTemplates.subject(event.getType()), event.getMessage());
         }
