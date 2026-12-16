@@ -624,3 +624,54 @@
 /* ---------- my emails & SMS ---------- */
 .ch-email { -fx-background-color: #e3edfb; -fx-text-fill: #2457a6; }
 .ch-sms   { -fx-background-color: #fbf0dc; -fx-text-fill: #9a5d06; }
+
+/* ---------- admin pages and profile: detail cards, role badges, notices ---------- */
+.details-card {
+    -fx-padding: 18 20;
+    -fx-spacing: 10;
+}
+.card-header {
+    -fx-spacing: 2;
+    -fx-padding: 0 0 6 0;
+    -fx-border-color: transparent transparent -line transparent;
+}
+.card-heading {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -ink;
+}
+.form-section {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -accent;
+    -fx-padding: 6 0 0 0;
+}
+.form-hint {
+    -fx-font-size: 11.5px;
+}
+.form-actions {
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+    -fx-padding: 10 0 0 0;
+    -fx-border-color: -line transparent transparent transparent;
+}
+.r-admin       { -fx-background-color: #efe6f7; -fx-text-fill: #6a3d91; }
+.r-coordinator { -fx-background-color: #e3edfb; -fx-text-fill: #2457a6; }
+.r-donor       { -fx-background-color: #e3f0ec; -fx-text-fill: -accent-dark; }
+.r-volunteer   { -fx-background-color: #fbf0dc; -fx-text-fill: #9a5d06; }
+/* a banner that only shows once it has a message (Controls.ok / Controls.error add the class) */
+.notice.ok, .notice.error {
+    -fx-padding: 8 12;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 0 0 0 4;
+}
+.notice.ok {
+    -fx-background-color: #e8f4ef;
+    -fx-border-color: -accent;
+}
+.notice.error {
+    -fx-background-color: #fbecea;
+    -fx-border-color: -danger;
+    -fx-font-weight: normal;
+}

@@ -13,6 +13,7 @@ import com.fooddonation.view.Formats;
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.Pane;
 
@@ -29,6 +30,11 @@ public class ProfileController implements Refreshable {
     @FXML private ComboBox<DonorType> donorTypeBox;
     @FXML private ComboBox<ChannelType> channelBox;
     @FXML private Label message;
+    @FXML private Label roleLabel;
+    @FXML private PasswordField currentPasswordField;
+    @FXML private PasswordField newPasswordField;
+    @FXML private PasswordField confirmPasswordField;
+    @FXML private Label passwordMessage;
 
     public ProfileController(AuthService auth, Session session) {
         this.auth = auth;
@@ -41,11 +47,17 @@ public class ProfileController implements Refreshable {
         Controls.showAs(donorTypeBox, Formats::label);
         channelBox.getItems().setAll(ChannelType.values());
         Controls.showAs(channelBox, Formats::label);
+        // the banners take no space until there is something to say
+        for (Label banner : new Label[] {message, passwordMessage}) {
+            banner.visibleProperty().bind(banner.textProperty().isNotEmpty());
+            banner.managedProperty().bind(banner.textProperty().isNotEmpty());
+        }
     }
 
     @Override
     public void refresh() {
         User user = session.getUser();
+        roleLabel.setText("Signed in as " + Formats.label(user.getRole()).toLowerCase(java.util.Locale.ROOT));
         nameField.setText(user.getName());
         emailField.setText(user.getEmail());
         phoneField.setText(user.getPhone());
@@ -58,6 +70,7 @@ public class ProfileController implements Refreshable {
             donorTypeBox.setValue(d.getDonorType());
         }
         Controls.clear(message);
+        Controls.clear(passwordMessage);
     }
 
     @FXML
@@ -67,7 +80,8 @@ public class ProfileController implements Refreshable {
         try {
             auth.updateProfile(changed);
             session.signIn(changed);
-            Controls.ok(message, "Saved. New messages go by " + Formats.label(changed.getPreferredChannel()) + ".");
+            Controls.ok(message, "✓ Your details were saved. New messages go by "
+                    + Formats.label(changed.getPreferredChannel()).toLowerCase(java.util.Locale.ROOT) + ".");
         } catch (IllegalArgumentException e) {
             Controls.error(message, e);
         }
@@ -97,5 +111,21 @@ public class ProfileController implements Refreshable {
         copy.setAddress(addressField.getText());
         copy.setPreferredChannel(channelBox.getValue());
         return copy;
+    }
+
+    @FXML
+    private void changePassword() {
+        try {
+            if (!newPasswordField.getText().equals(confirmPasswordField.getText())) {
+                throw new IllegalArgumentException("The new passwords don't match");
+            }
+            auth.changePassword(session.getUser(), currentPasswordField.getText(), newPasswordField.getText());
+            currentPasswordField.clear();
+            newPasswordField.clear();
+            confirmPasswordField.clear();
+            Controls.ok(passwordMessage, "✓ Password changed. Use the new one next time you sign in.");
+        } catch (IllegalArgumentException e) {
+            Controls.error(passwordMessage, e);
+        }
     }
 }

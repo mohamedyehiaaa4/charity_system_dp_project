@@ -10,6 +10,7 @@ import com.fooddonation.view.View;
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 
 /** DON-1: a donor registers with contact details, donor type and preferred channel. */
@@ -25,6 +26,8 @@ public class RegisterController {
     @FXML private ComboBox<DonorType> donorTypeBox;
     @FXML private ComboBox<ChannelType> channelBox;
     @FXML private Label message;
+    @FXML private PasswordField passwordField;
+    @FXML private PasswordField confirmField;
 
     public RegisterController(AuthService auth, Session session, Navigator navigator) {
         this.auth = auth;
@@ -45,7 +48,10 @@ public class RegisterController {
     @FXML
     private void register() {
         try {
-            Donor donor = auth.register(nameField.getText(), emailField.getText(), phoneField.getText(),
+            if (!passwordField.getText().equals(confirmField.getText())) {
+                throw new IllegalArgumentException("The passwords don't match");
+            }
+            Donor donor = auth.register(nameField.getText(), emailField.getText(), passwordField.getText(), phoneField.getText(),
                     addressField.getText(), donorTypeBox.getValue(), channelBox.getValue());
             session.signIn(donor);
             navigator.show(View.DONOR_PANEL);

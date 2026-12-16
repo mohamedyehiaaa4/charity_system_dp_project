@@ -6,6 +6,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.PasswordField?>
 
 <HBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.fooddonation.controller.LoginController">
@@ -18,9 +19,11 @@
     <StackPane styleClass="auth-page" HBox.hgrow="ALWAYS">
         <VBox styleClass="card" maxWidth="380" maxHeight="-Infinity" spacing="12">
             <Label text="Welcome back" styleClass="title"/>
-            <Label text="Sign in with your email." styleClass="muted" wrapText="true"/>
+            <Label text="Sign in with your email and password." styleClass="muted" wrapText="true"/>
             <Label text="Email" styleClass="field-label"/>
-            <TextField fx:id="emailField" promptText="you@example.com" onAction="#signIn"/>
+            <TextField fx:id="emailField" promptText="you@example.com"/>
+            <Label text="Password" styleClass="field-label"/>
+            <PasswordField fx:id="passwordField" onAction="#signIn"/>
             <Button text="Sign in" defaultButton="true" maxWidth="Infinity" onAction="#signIn" styleClass="primary"/>
             <Label text="New here?" styleClass="muted" maxWidth="Infinity" alignment="CENTER"/>
             <Button text="Register as a donor" maxWidth="Infinity" onAction="#register"/>

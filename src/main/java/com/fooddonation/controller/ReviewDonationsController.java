@@ -3,7 +3,7 @@ package com.fooddonation.controller;
 import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.MoneyDonation;
 import com.fooddonation.model.lookup.DonationStatus;
-import com.fooddonation.service.DonationService;
+import com.fooddonation.service.DonationOperations;
 import com.fooddonation.service.ReceiptService;
 import com.fooddonation.view.Controls;
 import com.fooddonation.view.Formats;
@@ -30,7 +30,7 @@ public class ReviewDonationsController implements Refreshable {
     private static final int HIGH_PRIORITY = 10;
     private static final PseudoClass URGENT = PseudoClass.getPseudoClass("urgent");
 
-    private final DonationService donations;
+    private final DonationOperations donations;
     private final ReceiptService receipts;
     private final Session session;
 
@@ -57,7 +57,7 @@ public class ReviewDonationsController implements Refreshable {
     @FXML private Button receiptButton;
     @FXML private Label message;
 
-    public ReviewDonationsController(DonationService donations, ReceiptService receipts, Session session) {
+    public ReviewDonationsController(DonationOperations donations, ReceiptService receipts, Session session) {
         this.donations = donations;
         this.receipts = receipts;
         this.session = session;
@@ -187,7 +187,7 @@ public class ReviewDonationsController implements Refreshable {
     /** DON-6: runs the same check the scheduler runs every minute. */
     @FXML
     private void checkExpiry() {
-        List<Donation> warned = donations.checkExpiringDonations();
+        List<Donation> warned = donations.checkExpiringDonations(session.getUser());
         Controls.ok(message, warned.isEmpty()
                 ? "No new donations near expiry."
                 : warned.size() + " donation(s) near expiry. The coordinator inbox has the warnings.");

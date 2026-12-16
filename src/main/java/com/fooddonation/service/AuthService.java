@@ -11,14 +11,16 @@ import java.util.Optional;
 
 public class AuthService {
     private final UserRepository users;
+    private static final String WRONG_LOGIN = "Wrong email or password";
 
     public AuthService(UserRepository users) {
         this.users = users;
     }
 
-    public Donor register(String name, String email, String phone, String address, DonorType type,
+    public Donor register(String name, String email, String password, String phone, String address, DonorType type,
                           ChannelType channel) {
         requireText(name, "Name");
+        requirePassword(password);
         requireText(phone, "Phone");
         requireText(address, "Address");
 
@@ -34,14 +36,29 @@ public class AuthService {
             throw new IllegalArgumentException("Email is already registered: " + cleanEmail);
         }
 
-        return (Donor) users.save(new Donor(name.trim(), cleanEmail, phone.trim(), address.trim(), type, channel));
+        Donor donor = (Donor) users.save(new Donor(name.trim(), cleanEmail, phone.trim(), address.trim(), type, channel));
+        users.updatePasswordHash(donor.getId(), PasswordHasher.hash(password));
+        return donor;
     }
 
-    public Optional<User> login(String email) {
-        if (email == null || email.isBlank()) {
-            return  Optional.empty();
+    public User login(String email, String password) {
+        if (email == null || email.isBlank() || password == null || password.isEmpty()) {
+            throw new IllegalArgumentException("Enter your email and password");
         }
-        return users.findByEmail(email.trim().toLowerCase(Locale.ROOT));
+        User user = users.findByEmail(email.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new IllegalArgumentException(WRONG_LOGIN));
+        if (!user.isActive()) {
+            throw new IllegalStateException("This account is deactivated. Contact an administrator.");
+        }
+        Optional<String> hash = users.findPasswordHash(user.getId());
+        if (hash.isEmpty()) {
+            // seeded, Phase 1 or admin-created account: the first sign-in sets the password
+            requirePassword(password);
+            users.updatePasswordHash(user.getId(), PasswordHasher.hash(password));
+        } else if (!PasswordHasher.matches(password, hash.get())) {
+            throw new IllegalArgumentException(WRONG_LOGIN);
+        }
+        return user;
     }
 
     public void updateProfile(User user) {
@@ -75,6 +92,15 @@ public class AuthService {
         users.update(user);
     }
 
+    public void changePassword(User user, String current, String next) {
+        Optional<String> hash = users.findPasswordHash(user.getId());
+        if (hash.isPresent() && !PasswordHasher.matches(current == null ? "" : current, hash.get())) {
+            throw new IllegalArgumentException("Current password is wrong");
+        }
+        requirePassword(next);
+        users.updatePasswordHash(user.getId(), PasswordHasher.hash(next));
+    }
+
     private void requireText(String value, String fieldName) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " is required");
@@ -88,5 +114,11 @@ public class AuthService {
             throw new IllegalArgumentException("Email is not valid: " + email);
         }
         return clean;
+    }
+
+    private void requirePassword(String password) {
+        if (password == null || password.length() < 8) {
+            throw new IllegalArgumentException("Password must be at least 8 characters");
+        }
     }
 }

@@ -93,7 +93,7 @@ public class DonationService implements DonationSubject, DonationOperations {
     /** Creates the donation as the caller's own, saves it as Submitted, then fires DONATION_SUBMITTED. */
     public Donation submitDonation(User caller, DonationRequest request, Set<AddOn> addOns) {
         if (!(caller instanceof Donor donor)) {
-            throw new SecurityException("Only donors can submit donations");
+            throw new IllegalArgumentException("The caller must be a donor");
         }
         if (request == null) {
             throw new IllegalArgumentException("Donation request is required");
@@ -109,14 +109,10 @@ public class DonationService implements DonationSubject, DonationOperations {
     }
 
     public List<Donation> getMyDonations(User caller) {
-        if (caller == null) {
-            throw new SecurityException("Login required");
-        }
         return donations.findByDonor(caller.getId());
     }
 
     public List<Donation> getAllDonations(User caller) {
-        requireCoordinator(caller);
         return donations.findAll();
     }
 
@@ -139,6 +135,12 @@ public class DonationService implements DonationSubject, DonationOperations {
         changeStatus(caller, id, DonationState::deliver, null);
     }
 
+    /** The coordinator's "check now" button; the proxy has already checked the caller. */
+    @Override
+    public List<Donation> checkExpiringDonations(User caller) {
+        return checkExpiringDonations();
+    }
+
     /**
      * Fires NEAR_EXPIRY for active food donations that expire within the warning window
      * and haven't been warned about yet. Returns the donations warned about in this call.
@@ -158,7 +160,6 @@ public class DonationService implements DonationSubject, DonationOperations {
 
     // The current status's state decides if the move is allowed and what comes next (State pattern).
     private void changeStatus(User caller, long id, UnaryOperator<DonationState> move, String reason) {
-        requireCoordinator(caller);
         Donation donation = donations.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("No donation with id " + id));
         String to = move.apply(DonationStates.forStatus(donation.getStatus().getName())).statusName();
@@ -195,11 +196,5 @@ public class DonationService implements DonationSubject, DonationOperations {
     private void fire(DonationEventType type, Donation donation) {
         notifyObservers(new DonationEvent(type, donation, MessageTemplates.message(type, donation),
                 LocalDateTime.now(clock)));
-    }
-
-    private static void requireCoordinator(User caller) {
-        if (caller == null || caller.getRole() != Role.COORDINATOR) {
-            throw new SecurityException("Only coordinators can do this");
-        }
     }
 }

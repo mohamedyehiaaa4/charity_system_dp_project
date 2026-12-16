@@ -4,7 +4,7 @@ import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.FoodDonation;
 import com.fooddonation.model.donation.MoneyDonation;
 import com.fooddonation.model.lookup.DonationStatus;
-import com.fooddonation.service.DonationService;
+import com.fooddonation.service.DonationOperations;
 import com.fooddonation.service.ReceiptService;
 import com.fooddonation.view.Controls;
 import com.fooddonation.view.Formats;
@@ -30,7 +30,7 @@ public class MyDonationsController implements Refreshable {
     private static final List<String> STEPS = List.of(DonationStatus.SUBMITTED, DonationStatus.APPROVED,
             DonationStatus.PICKED_UP, DonationStatus.DELIVERED);
 
-    private final DonationService donations;
+    private final DonationOperations donations;
     private final ReceiptService receipts;
     private final Session session;
 
@@ -42,7 +42,7 @@ public class MyDonationsController implements Refreshable {
     @FXML private Spinner<Integer> yearSpinner;
     @FXML private Label message;
 
-    public MyDonationsController(DonationService donations, ReceiptService receipts, Session session) {
+    public MyDonationsController(DonationOperations donations, ReceiptService receipts, Session session) {
         this.donations = donations;
         this.receipts = receipts;
         this.session = session;
