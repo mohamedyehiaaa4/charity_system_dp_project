@@ -2,21 +2,16 @@ package com.fooddonation.model.volunteer.state;
 
 import com.fooddonation.model.volunteer.AssignmentStatus;
 
-/** (owner: Ashry) */
+/** Assigned: the volunteer can start the task. (owner: Ashry) */
 public class AssignedState implements AssignmentState {
 
     @Override
     public AssignmentStatus status() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ashry)");
+        return AssignmentStatus.ASSIGNED;
     }
 
     @Override
     public AssignmentState start() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ashry)");
-    }
-
-    @Override
-    public AssignmentState complete() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ashry)");
+        return new InProgressState();
     }
 }

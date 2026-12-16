@@ -19,6 +19,7 @@ public interface AssignmentState {
     }
 
     private IllegalStateException refuse(String action) {
-        return new IllegalStateException("Can't " + action + " an assignment that is " + status());
+        return new IllegalStateException("Can't " + action + " an assignment that is "
+                + status().name().toLowerCase().replace('_', ' '));
     }
 }
