@@ -27,8 +27,8 @@
 \graphicspath{{../diagrams/}}
 
 \newcommand{\systemname}{Kheir}
-\newcommand{\version}{1.1}
-\newcommand{\docdate}{16 December 2026}
+\newcommand{\version}{1.2}
+\newcommand{\docdate}{17 December 2026}
 
 % \diagram[options]{file}: a class diagram exported from draw.io into ../diagrams.
 % Until the file is exported, a framed placeholder is shown so the document still compiles.
@@ -105,7 +105,8 @@
   \textbf{Version} & \textbf{Date} & \textbf{Description} \\
   \midrule
   1.0 & 3 November 2026 & First formal SRS. Based on the client requirements document (version 2) and the Phase 1 implementation. \\
-  1.1 & \docdate & Phase 1 review fixes: course brief reference updated to SP 2026; added VOL-3, VOL-4, EVT-4 and BEN-4 from the brief and clarified in-kind donations under PAY-1; pattern table updated to the renamed Observer classes and the Strategy context; role mapping added under each pattern diagram; whole-system diagram split into Figures 9a--9f; MVC diagram redrawn; diagrams included as vector PDF. \\
+  1.1 & 16 December 2026 & Phase 1 review fixes: course brief reference updated to SP 2026; added VOL-3, VOL-4, EVT-4 and BEN-4 from the brief and clarified in-kind donations under PAY-1; pattern table updated to the renamed Observer classes and the Strategy context; role mapping added under each pattern diagram; whole-system diagram split into Figures 9a--9f; MVC diagram redrawn; diagrams included as vector PDF. \\
+  1.2 & \docdate & Admin module (ADM-1) implemented: user management, audit log and passwords (salted PBKDF2 hashes; deactivated users cannot sign in). Proxy pattern added (Section~\ref{sec:proxy}, Figure~\ref{fig:proxy}): role checks moved out of the services into \texttt{DonationServiceProxy} and \texttt{AdminServiceProxy}. Sign-in text in DON-1 and the assumptions updated for passwords. \\
   \bottomrule
 \end{tabularx}
 
@@ -139,7 +140,7 @@ The requirements in this document cover the whole system. Delivery is split into
     Volunteer Management          & Phase 2 \\
     Event Management              & Phase 2 \\
     Payment                       & Phase 2 \\
-    Admin (user and role management) & Phase 2 \\
+    Admin (user and role management) & Phase 2 (implemented) \\
     \bottomrule
   \end{tabularx}
   \caption{Modules and delivery phase}
@@ -222,7 +223,7 @@ At a high level, the system lets users:
 
 \subsection{Assumptions and Dependencies}
 \begin{itemize}[nosep]
-  \item Phase 1 sign-in is by email address only, with no passwords. Passwords are planned for Phase 2.
+  \item Users sign in with their email address and a password, stored as a salted PBKDF2 hash. An account that has no password yet (the seeded accounts, accounts from a Phase 1 database, and users created by an admin) gets one at its first sign-in.
   \item Times are shown in the configured time zone (Africa/Cairo by default).
   \item The coordinator account and the default lookup values (Section~\ref{sec:data}) are created on first start.
   \item Integration with social media platforms, mentioned in the course brief, is outside the scope of this version.
@@ -236,7 +237,7 @@ Each requirement has a unique identifier, a short title and the phase in which i
 \subsection{Donation Management (Phase 1)}
 
 \req{DON-1}{Donor registration and sign-in}{Phase 1}{%
-A donor registers by providing name, phone, email, address, donor type (individual, restaurant, supermarket or organization) and preferred notification channel (in-app, email or SMS). Users sign in with their email address; Phase 1 has no passwords.}
+A donor registers by providing name, phone, email, address, donor type (individual, restaurant, supermarket or organization) and preferred notification channel (in-app, email or SMS). The donor also chooses a password of at least 8 characters. Users sign in with their email address and password.}
 
 \req{DON-2}{Choose food or money; four food types}{Phase 1}{%
 A donor first chooses to give food or money. A food donation is one of four types: cooked meal, packaged / canned food, fresh produce, or refrigerated / frozen items.}
@@ -379,7 +380,7 @@ Monetary donations are paid online (simulated) or by check, and each successful 
 \subsection{Admin (Phase 2)}
 
 \req{ADM-1}{User and role management}{Phase 2}{%
-The admin creates, updates and deactivates users and assigns their roles (donor, coordinator, volunteer, admin).}
+The admin lists all users, creates users, edits their details, changes their role (donor, coordinator, volunteer, admin) and deactivates or reactivates their accounts. A deactivated user cannot sign in. The admin cannot deactivate or change the role of their own account. The admin also sees the audit log of coordinator actions, newest first. Every user can change their own password on the Profile screen. Only an active admin can use these functions; the check is done by \texttt{AdminServiceProxy} (Section~\ref{sec:proxy}).}
 
 % ================================================================ 4
 \section{Non-Functional Requirements}\label{sec:nfr}
@@ -484,7 +485,7 @@ Each lookup row has an \texttt{is\_system} flag; protected rows cannot be rename
 \end{tabularx}
 
 \subsection{Class Diagrams}
-One diagram per Phase 1 pattern follows, each with the pattern's roles mapped to our classes. The whole-system class diagram is split into six pages at the end of this section (Figure~\ref{fig:overview}). All diagrams use the same legend: a white box is a class that exists in the code, and a grey dashed box is planned for Phase 2.
+One diagram per pattern follows, each with the pattern's roles mapped to our classes. The whole-system class diagram is split into six pages at the end of this section (Figure~\ref{fig:overview}). All diagrams use the same legend: a white box is a class that exists in the code, and a grey dashed box is planned for Phase 2.
 
 \begin{figure}[H]
   \centering
@@ -534,6 +535,24 @@ One diagram per Phase 1 pattern follows, each with the pattern's roles mapped to
 
 \textbf{Roles.} Model = \texttt{model.*}, \texttt{service}, \texttt{persistence} and \texttt{notification} (here \texttt{DonationService}, \texttt{ReceiptService} and \texttt{Donation}); View = the FXML file \texttt{my-donations.fxml} with the helpers in \texttt{view}; Controller = \texttt{MyDonationsController}. \texttt{ControllerFactory} creates each controller with the services it takes from \texttt{AppContext}, \texttt{Navigator} loads the screens, and \texttt{Session} holds the signed-in user. \textbf{Problem solved:} the Model has no JavaFX code, so screens can change without touching the business logic (NFR-2).
 
+\subsubsection{Proxy (Phase 2)}\label{sec:proxy}
+
+
+\begin{sloppypar}
+\textbf{Roles.} Subject = \texttt{DonationOperations} and \texttt{UserAdministration}; RealSubject = \texttt{DonationService} and \texttt{UserAdminService}; Proxy = \texttt{DonationServiceProxy} and \texttt{AdminServiceProxy}, each holding a reference \texttt{real} to its Subject; Client = the screens (\texttt{SubmitDonationController}, \texttt{MyDonationsController}, \texttt{ReviewDonationsController}, \texttt{VolunteerAssignmentsController}, \texttt{UserManagementController}), \texttt{DonationFacade} and the donation commands. \texttt{AppContext} creates the real services and hands out only the proxies, so a client cannot reach a real service directly. Every call first checks that the caller is signed in, active and has an allowed role (donor: submit and own donations; coordinator: review, status changes and the expiry check; admin: user administration), then passes the call on unchanged; otherwise it throws \texttt{SecurityException}. \textbf{Problem solved:} in Phase 1 the role checks (\texttt{requireCoordinator}) were written inside \texttt{DonationService}, mixed with the business logic. Now access control is in one place per service, the real services do only their own work, and the rules can change without touching them (NFR-2).
+
+\textbf{Known limits.} The proxies check the user held by the session, so a user who is deactivated while signed in keeps access until they sign out. An account with no password gets one at its first sign-in, so the seeded accounts should be signed in to once before a demo.
+\end{sloppypar}
+
+% wide diagram: on its own landscape page so the class names stay readable
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \diagram[width=\linewidth,height=0.85\textheight,keepaspectratio]{12-proxy.pdf}
+  \caption{Proxy: protection proxies in front of the donation and user services}\label{fig:proxy}
+\end{figure}
+\end{landscape}
+
 % The whole-system diagram: one page of 00-overview.drawio per sub-figure.
 \newcommand{\overviewpage}[2]{%
   \begin{subfigure}{\linewidth}
@@ -578,7 +597,7 @@ One diagram per Phase 1 pattern follows, each with the pattern's roles mapped to
 % ================================================================ 8
 \section{Requirements Traceability}\label{sec:trace}
 
-\textbf{Implemented}: built in Phase 1. \textbf{Partly}: the Phase 1 part is built, the rest comes in Phase 2. \textbf{Phase 2}: planned for Phase 2.
+\textbf{Implemented}: built (in Phase 1, or in Phase 2 so far). \textbf{Partly}: the Phase 1 part is built, the rest comes in Phase 2. \textbf{Phase 2}: planned for Phase 2.
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{2.2cm}@{}}
   \toprule
@@ -618,7 +637,7 @@ One diagram per Phase 1 pattern follows, each with the pattern's roles mapped to
   EVT-3  & Event reminders & Event Management & Phase 2 \\
   EVT-4  & Event tickets & Event Management & Phase 2 \\
   PAY-1  & Online or check payment for money donations & Payment & Phase 2 \\
-  ADM-1  & User and role management & Admin & Phase 2 \\
+  ADM-1  & User and role management & Admin & Implemented \\
   NFR-1  & Flexibility & Non-functional & Implemented \\
   NFR-2  & Maintainability & Non-functional & Implemented \\
   NFR-3  & Reusability & Non-functional & Implemented \\
@@ -627,7 +646,7 @@ One diagram per Phase 1 pattern follows, each with the pattern's roles mapped to
   \bottomrule
 \end{longtable}
 
-Totals: 35 requirements; 20 implemented, 1 partly implemented, 14 planned for Phase 2.
+Totals: 35 requirements; 21 implemented, 1 partly implemented, 13 planned for Phase 2.
 
 \subsection{Phase 1 Implementation}
 
