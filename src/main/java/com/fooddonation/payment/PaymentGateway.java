@@ -6,7 +6,7 @@ import com.fooddonation.model.payment.PaymentResult;
 
 import java.math.BigDecimal;
 
-/** Adapter pattern, the Target (owner: Wael): the one payment interface the rest of Kheir uses. */
+/** Adapter pattern **/
 public interface PaymentGateway {
 
     PaymentMethod method();
