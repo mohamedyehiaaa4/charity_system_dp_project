@@ -12,6 +12,8 @@ public class Payment {
     private String reference;
     private LocalDateTime paidAt;
     private boolean successful;
+    // why it succeeded or failed, e.g. "Card declined"; only set right after paying, not saved in the database
+    private String message;
 
     public Payment() {
     }
@@ -70,5 +72,13 @@ public class Payment {
 
     public void setSuccessful(boolean successful) {
         this.successful = successful;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
     }
 }

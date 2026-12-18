@@ -5,7 +5,9 @@ logs/
 .vscode/
 *.iml
 /tasks/
+*.bkp
 
-# LaTeX build files
-docs/srs/*
-docs/report/*
+docs/**/*.aux
+docs/**/*.log
+docs/**/*.out
+docs/**/*.toc

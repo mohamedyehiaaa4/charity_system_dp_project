@@ -13,6 +13,8 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class UserRepository {
@@ -96,6 +98,38 @@ public class UserRepository {
         }
     }
 
+    public List<User> findAll() {
+        String sql = "SELECT * FROM users ORDER BY role, name";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection()
+            .prepareStatement(sql);
+              ResultSet row = statement.executeQuery()) {
+                List<User> result = new ArrayList<>();
+                while (row.next()) {
+                    result.add(toUser(row));
+                }
+                return result;
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not load users", e);
+            }
+        }
+    }
+
+    public void updateRole(long userId, Role role, DonorType donorType) {
+        String sql = "UPDATE users SET role = ?, donor_type = ? WHERE id = ?";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setString(1, role.name());
+                statement.setString(2, role == Role.DONOR ? donorType.name() : null);
+                statement.setLong(3, userId);
+                statement.executeUpdate();
+
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not change the role of user" + userId, e);
+            }
+        }
+    }
+
     private String donorTypeName(User user) {
         return user instanceof Donor donor ? donor.getDonorType().name() : null;
     }
@@ -121,5 +155,32 @@ public class UserRepository {
         user.setActive(row.getInt("active") == 1);
 
         return user;
+    }
+
+    public Optional<String> findPasswordHash(long userId) {
+    String sql = "SELECT password_hash FROM users WHERE id = ?";
+    synchronized (db) {
+        try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+            statement.setLong(1, userId);
+            try (ResultSet row = statement.executeQuery()) {
+                return row.next() ? Optional.ofNullable(row.getString("password_hash")) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not read the password of user " + userId, e);
+        }
+    }
+}
+
+    public void updatePasswordHash(long userId, String hash) {
+        String sql = "UPDATE users SET password_hash = ? WHERE id = ?";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setString(1, hash);
+                statement.setLong(2, userId);
+                statement.executeUpdate();
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not save the password of user " + userId, e);
+            }
+        }
     }
 }

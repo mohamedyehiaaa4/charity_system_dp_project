@@ -1,0 +1,10 @@
+* text=auto
+*.java text eol=lf
+*.fxml text eol=lf
+*.sql  text eol=lf
+*.md   text eol=lf
+*.tex  text eol=lf
+*.drawio text eol=lf
+*.png binary
+*.pdf binary
+*.docx binary
