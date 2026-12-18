@@ -3,6 +3,7 @@ package com.fooddonation.controller;
 import com.fooddonation.command.ApproveDonationCommand;
 import com.fooddonation.command.Command;
 import com.fooddonation.command.CommandInvoker;
+import com.fooddonation.command.CommandRecord;
 import com.fooddonation.command.MarkDeliveredCommand;
 import com.fooddonation.command.MarkPickedUpCommand;
 import com.fooddonation.command.RejectDonationCommand;
@@ -36,6 +37,7 @@ import java.util.function.LongFunction;
 public class ReviewDonationsController implements Refreshable {
     private static final String ALL = "All statuses";
     private static final int HIGH_PRIORITY = 10;
+    private static final int HISTORY_SHOWN = 20;
     private static final PseudoClass URGENT = PseudoClass.getPseudoClass("urgent");
 
     private final DonationOperations donations;
@@ -65,6 +67,10 @@ public class ReviewDonationsController implements Refreshable {
     @FXML private Button pickedUpButton;
     @FXML private Button deliveredButton;
     @FXML private Button receiptButton;
+    @FXML private TableView<CommandRecord> historyTable;
+    @FXML private TableColumn<CommandRecord, String> historyTimeColumn;
+    @FXML private TableColumn<CommandRecord, String> historyUserColumn;
+    @FXML private TableColumn<CommandRecord, String> historyActionColumn;
     @FXML private Label message;
 
     public ReviewDonationsController(DonationOperations donations, ReceiptService receipts, PaymentService payments,
@@ -107,6 +113,11 @@ public class ReviewDonationsController implements Refreshable {
             }
         });
         table.setPlaceholder(new Label("No donations match."));
+
+        Controls.column(historyTimeColumn, r -> Formats.dateTime(r.getExecutedAt()));
+        Controls.column(historyUserColumn, CommandRecord::getUserName);
+        Controls.column(historyActionColumn, CommandRecord::getDescription);
+        historyTable.setPlaceholder(new Label("No actions yet."));
         table.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> updateButtons(selected));
         updateButtons(null);
     }
@@ -130,6 +141,8 @@ public class ReviewDonationsController implements Refreshable {
                     .ifPresent(d -> table.getSelectionModel().select(d));
         }
         updateButtons(table.getSelectionModel().getSelectedItem());
+        // the invoker's log, newest first
+        historyTable.getItems().setAll(commands.history().stream().limit(HISTORY_SHOWN).toList());
     }
 
     /** Donations waiting for review, shown next to "Donations" in the sidebar. */
