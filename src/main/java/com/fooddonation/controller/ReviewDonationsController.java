@@ -2,6 +2,8 @@ package com.fooddonation.controller;
 
 import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.MoneyDonation;
+import com.fooddonation.model.donation.state.DonationAction;
+import com.fooddonation.model.donation.state.DonationStates;
 import com.fooddonation.model.lookup.DonationStatus;
 import com.fooddonation.service.DonationOperations;
 import com.fooddonation.service.ReceiptService;
@@ -22,6 +24,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.LongConsumer;
 
 /** DON-5 and DON-6: the coordinator reviews donations and moves them through the lifecycle. */
@@ -213,13 +216,15 @@ public class ReviewDonationsController implements Refreshable {
         return selected.getId();
     }
 
-    /** Only the moves the lifecycle allows from the selected donation's status are enabled. */
+    /** Only the moves the selected donation's state allows are enabled (State pattern). */
     private void updateButtons(Donation selected) {
-        String status = selected == null ? "" : Formats.status(selected);
-        approveButton.setDisable(!DonationStatus.SUBMITTED.equals(status));
-        rejectButton.setDisable(!DonationStatus.SUBMITTED.equals(status));
-        pickedUpButton.setDisable(!DonationStatus.APPROVED.equals(status));
-        deliveredButton.setDisable(!DonationStatus.PICKED_UP.equals(status));
+        Set<DonationAction> allowed = selected == null
+                ? Set.of()
+                : DonationStates.forStatus(selected.getStatus().getName()).allowedActions();
+        approveButton.setDisable(!allowed.contains(DonationAction.APPROVE));
+        rejectButton.setDisable(!allowed.contains(DonationAction.REJECT));
+        pickedUpButton.setDisable(!allowed.contains(DonationAction.PICK_UP));
+        deliveredButton.setDisable(!allowed.contains(DonationAction.DELIVER));
         receiptButton.setDisable(selected == null || !ReceiptService.isAccepted(selected));
     }
 }
