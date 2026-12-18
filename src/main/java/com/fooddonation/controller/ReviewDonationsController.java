@@ -1,11 +1,11 @@
 package com.fooddonation.controller;
 
 import com.fooddonation.model.donation.Donation;
-import com.fooddonation.model.donation.MoneyDonation;
 import com.fooddonation.model.donation.state.DonationAction;
 import com.fooddonation.model.donation.state.DonationStates;
 import com.fooddonation.model.lookup.DonationStatus;
 import com.fooddonation.service.DonationOperations;
+import com.fooddonation.service.PaymentService;
 import com.fooddonation.service.ReceiptService;
 import com.fooddonation.view.Controls;
 import com.fooddonation.view.Formats;
@@ -19,7 +19,6 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -35,6 +34,7 @@ public class ReviewDonationsController implements Refreshable {
 
     private final DonationOperations donations;
     private final ReceiptService receipts;
+    private final PaymentService payments;
     private final Session session;
 
     @FXML private Label waitingValue;
@@ -60,9 +60,11 @@ public class ReviewDonationsController implements Refreshable {
     @FXML private Button receiptButton;
     @FXML private Label message;
 
-    public ReviewDonationsController(DonationOperations donations, ReceiptService receipts, Session session) {
+    public ReviewDonationsController(DonationOperations donations, ReceiptService receipts, PaymentService payments,
+                                     Session session) {
         this.donations = donations;
         this.receipts = receipts;
+        this.payments = payments;
         this.session = session;
     }
 
@@ -135,13 +137,7 @@ public class ReviewDonationsController implements Refreshable {
         approvedValue.setText(String.valueOf(count(all, DonationStatus.APPROVED)));
         pickedUpValue.setText(String.valueOf(count(all, DonationStatus.PICKED_UP)));
         expiringValue.setText(String.valueOf(all.stream().filter(d -> Formats.nearExpiry(d, today)).count()));
-        BigDecimal money = all.stream()
-                .filter(d -> !DonationStatus.REJECTED.equals(Formats.status(d)))
-                .map(Donation::getBaseDonation)
-                .filter(d -> d instanceof MoneyDonation m && m.getAmount() != null)
-                .map(d -> ((MoneyDonation) d).getAmount())
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        moneyValue.setText(money.stripTrailingZeros().toPlainString());
+        moneyValue.setText(payments.totalReceived().stripTrailingZeros().toPlainString());
     }
 
     private static long count(List<Donation> all, String status) {

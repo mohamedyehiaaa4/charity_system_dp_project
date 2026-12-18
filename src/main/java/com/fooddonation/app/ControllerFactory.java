@@ -52,7 +52,7 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
 
         controllers.put(CoordinatorPanelController.class, () -> new CoordinatorPanelController(session, navigator));
         controllers.put(ReviewDonationsController.class,
-                () -> new ReviewDonationsController(app.getDonationOperations(), app.getReceipts(), session));
+                () -> new ReviewDonationsController(app.getDonationOperations(), app.getReceipts(), app.getPayments(), session));
         controllers.put(LookupTablesController.class,
                 () -> new LookupTablesController(app.getLookupService(), session));
         controllers.put(MessageLogController.class,
