@@ -1,5 +1,11 @@
 package com.fooddonation.controller;
 
+import com.fooddonation.command.ApproveDonationCommand;
+import com.fooddonation.command.Command;
+import com.fooddonation.command.CommandInvoker;
+import com.fooddonation.command.MarkDeliveredCommand;
+import com.fooddonation.command.MarkPickedUpCommand;
+import com.fooddonation.command.RejectDonationCommand;
 import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.state.DonationAction;
 import com.fooddonation.model.donation.state.DonationStates;
@@ -24,7 +30,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.LongConsumer;
+import java.util.function.LongFunction;
 
 /** DON-5 and DON-6: the coordinator reviews donations and moves them through the lifecycle. */
 public class ReviewDonationsController implements Refreshable {
@@ -35,6 +41,7 @@ public class ReviewDonationsController implements Refreshable {
     private final DonationOperations donations;
     private final ReceiptService receipts;
     private final PaymentService payments;
+    private final CommandInvoker commands;
     private final Session session;
 
     @FXML private Label waitingValue;
@@ -61,10 +68,11 @@ public class ReviewDonationsController implements Refreshable {
     @FXML private Label message;
 
     public ReviewDonationsController(DonationOperations donations, ReceiptService receipts, PaymentService payments,
-                                     Session session) {
+                                     CommandInvoker commands, Session session) {
         this.donations = donations;
         this.receipts = receipts;
         this.payments = payments;
+        this.commands = commands;
         this.session = session;
     }
 
@@ -152,23 +160,23 @@ public class ReviewDonationsController implements Refreshable {
 
     @FXML
     private void approve() {
-        change(id -> donations.approve(session.getUser(), id), "approved");
+        change(id -> new ApproveDonationCommand(donations, session.getUser(), id), "approved");
     }
 
     @FXML
     private void reject() {
         Controls.ask(table, "Reject donation", "Why is this donation rejected?", "Reason the donor will see")
-                .ifPresent(reason -> change(id -> donations.reject(session.getUser(), id, reason), "rejected"));
+                .ifPresent(reason -> change(id -> new RejectDonationCommand(donations, session.getUser(), id, reason), "rejected"));
     }
 
     @FXML
     private void markPickedUp() {
-        change(id -> donations.markPickedUp(session.getUser(), id), "marked as picked up");
+        change(id -> new MarkPickedUpCommand(donations, session.getUser(), id), "marked as picked up");
     }
 
     @FXML
     private void markDelivered() {
-        change(id -> donations.markDelivered(session.getUser(), id), "marked as delivered");
+        change(id -> new MarkDeliveredCommand(donations, session.getUser(), id), "marked as delivered");
     }
 
     @FXML
@@ -193,10 +201,11 @@ public class ReviewDonationsController implements Refreshable {
         refresh();
     }
 
-    private void change(LongConsumer action, String done) {
+    /** Every action runs as a Command, so the invoker logs who did what. */
+    private void change(LongFunction<Command> command, String done) {
         try {
             long id = selectedId();
-            action.accept(id);
+            commands.run(session.getUser(), command.apply(id));
             Controls.ok(message, "Donation #" + id + " " + done + ". The donor has been notified.");
             refresh();
         } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
