@@ -9,11 +9,23 @@ import com.fooddonation.model.donation.addon.UrgentPriority;
 import com.fooddonation.model.lookup.DonationStatus;
 
 import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** Shared entry point that selects a Factory Method creator for each donation type. */
 public class DonationFactory {
+    private final Map<DonationType, DonationCreator> creators = new EnumMap<>(DonationType.class);
+
+    public void register(DonationType type, DonationCreator creator) {
+        Objects.requireNonNull(type, "Donation type is required");
+        Objects.requireNonNull(creator, "Donation creator is required");
+        if (creators.putIfAbsent(type, creator) != null) {
+            throw new IllegalStateException("Creator already registered for " + type);
+        }
+    }
 
     public Donation createDonation(DonationRequest request) {
         requireRequest(request);
@@ -88,13 +100,10 @@ public class DonationFactory {
     }
 
     private Donation buildDonation(DonationRequest data) {
-        DonationCreator creator = switch (data.getType()) {
-            case COOKED -> new CookedFoodCreator();
-            case REFRIGERATED -> new RefrigeratedFoodCreator();
-            case FRESH -> new FreshProduceCreator();
-            case PACKAGED -> new PackagedFoodCreator();
-            case MONEY -> new MoneyDonationCreator();
-        };
+        DonationCreator creator = creators.get(data.getType());
+        if (creator == null) {
+            throw new IllegalStateException("No creator registered for " + data.getType());
+        }
         return creator.buildDonation(data);
     }
 
