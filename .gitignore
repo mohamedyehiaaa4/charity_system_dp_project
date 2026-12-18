@@ -5,6 +5,7 @@ logs/
 .vscode/
 *.iml
 /tasks/
+/src/test/
 *.bkp
 
 docs/**/*.aux
