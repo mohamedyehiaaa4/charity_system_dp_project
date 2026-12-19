@@ -1,5 +1,10 @@
 package com.fooddonation.controller;
 
+import com.fooddonation.command.AddLookupCommand;
+import com.fooddonation.command.Command;
+import com.fooddonation.command.CommandInvoker;
+import com.fooddonation.command.DeleteLookupCommand;
+import com.fooddonation.command.RenameLookupCommand;
 import com.fooddonation.model.lookup.LookupEntry;
 import com.fooddonation.model.lookup.LookupType;
 import com.fooddonation.service.LookupService;
@@ -19,6 +24,7 @@ import javafx.scene.control.TextField;
  */
 public class LookupTablesController implements Refreshable {
     private final LookupService lookups;
+    private final CommandInvoker commands;
     private final Session session;
 
     @FXML private ComboBox<LookupType> typeBox;
@@ -27,10 +33,13 @@ public class LookupTablesController implements Refreshable {
     @FXML private TextField nameField;
     @FXML private Button renameButton;
     @FXML private Button deleteButton;
+    @FXML private Button undoButton;
+    @FXML private Label undoDescription;
     @FXML private Label message;
 
-    public LookupTablesController(LookupService lookups, Session session) {
+    public LookupTablesController(LookupService lookups, CommandInvoker commands, Session session) {
         this.lookups = lookups;
+        this.commands = commands;
         this.session = session;
     }
 
@@ -54,41 +63,66 @@ public class LookupTablesController implements Refreshable {
 
     @Override
     public void refresh() {
+        table.getSelectionModel().clearSelection();
+        nameField.clear();
         table.getItems().setAll(lookups.getAll(typeBox.getValue()));
+        updateUndo();
+    }
+
+    private void updateUndo() {
+        undoButton.setDisable(!commands.canUndo());
+        undoDescription.setText(commands.undoDescription());
     }
 
     @FXML
     private void add() {
-        try {
-            LookupEntry entry = lookups.create(session.getUser(), typeBox.getValue(), nameField.getText());
-            Controls.ok(message, "Added \"" + entry.getName() + "\".");
-            refresh();
-            nameField.clear();
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
-            Controls.error(message, e);
-        }
+        String name = nameField.getText().trim();
+        run(new AddLookupCommand(lookups, session.getUser(), typeBox.getValue(), name), name);
     }
 
     @FXML
     private void rename() {
         LookupEntry selected = table.getSelectionModel().getSelectedItem();
-        try {
-            lookups.rename(session.getUser(), typeBox.getValue(), selected.getId(), nameField.getText());
-            Controls.ok(message, "Renamed to \"" + nameField.getText().trim() + "\".");
-            refresh();
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
-            Controls.error(message, e);
+        if (selected == null) {
+            return;
         }
+        String name = nameField.getText().trim();
+        run(new RenameLookupCommand(lookups, session.getUser(), typeBox.getValue(), selected.getId(), name), name);
     }
 
     @FXML
     private void delete() {
         LookupEntry selected = table.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            run(new DeleteLookupCommand(lookups, session.getUser(), typeBox.getValue(), selected.getId()), null);
+        }
+    }
+
+    private void run(Command command, String selectName) {
         try {
-            lookups.delete(session.getUser(), typeBox.getValue(), selected.getId());
-            Controls.ok(message, "Deleted \"" + selected.getName() + "\".");
+            commands.run(session.getUser(), command);
             refresh();
+            table.getItems().stream().filter(entry -> entry.getName().equals(selectName))
+                    .findFirst().ifPresent(entry -> {
+                        table.getSelectionModel().select(entry);
+                        table.scrollTo(entry);
+                    });
+            Controls.ok(message, command.description());
         } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
+            updateUndo();
+            Controls.error(message, e);
+        }
+    }
+
+    @FXML
+    private void undo() {
+        try {
+            String action = commands.undoDescription();
+            commands.undoLast(session.getUser());
+            refresh();
+            Controls.ok(message, "Undid: " + action);
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
+            updateUndo();
             Controls.error(message, e);
         }
     }

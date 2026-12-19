@@ -55,6 +55,10 @@ public class CommandInvoker {
         return !undoStack.isEmpty();
     }
 
+    public String undoDescription() {
+        return canUndo() ? undoStack.peek().description() : "";
+    }
+
     public void undoLast(User caller) {
         if (!canUndo()) {
             throw new IllegalStateException("No command to undo");
