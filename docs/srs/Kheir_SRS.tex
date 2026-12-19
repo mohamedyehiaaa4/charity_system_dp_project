@@ -28,7 +28,7 @@
 
 \newcommand{\systemname}{Kheir}
 \newcommand{\version}{1.2}
-\newcommand{\docdate}{17 December 2026}
+\newcommand{\docdate}{19 December 2026}
 
 % \diagram[options]{file}: a class diagram exported from draw.io into ../diagrams.
 % Until the file is exported, a framed placeholder is shown so the document still compiles.
@@ -106,7 +106,7 @@
   \midrule
   1.0 & 3 November 2026 & First formal SRS. Based on the client requirements document (version 2) and the Phase 1 implementation. \\
   1.1 & 16 December 2026 & Phase 1 review fixes: course brief reference updated to SP 2026; added VOL-3, VOL-4, EVT-4 and BEN-4 from the brief and clarified in-kind donations under PAY-1; pattern table updated to the renamed Observer classes and the Strategy context; role mapping added under each pattern diagram; whole-system diagram split into Figures 9a--9f; MVC diagram redrawn; diagrams included as vector PDF. \\
-  1.2 & \docdate & Admin module (ADM-1) implemented: user management, audit log and passwords (salted PBKDF2 hashes; deactivated users cannot sign in). Proxy pattern added (Section~\ref{sec:proxy}, Figure~\ref{fig:proxy}): role checks moved out of the services into \texttt{DonationServiceProxy} and \texttt{AdminServiceProxy}. Sign-in text in DON-1 and the assumptions updated for passwords. \\
+  1.2 & \docdate & Figures updated after the Command merge (factory registry, undo for lookup tables) and the MVC figure updated to \texttt{DonationOperations}; Factory and Singleton figures included as PDF. Admin module (ADM-1) implemented: user management, audit log and passwords (salted PBKDF2 hashes; deactivated users cannot sign in). Proxy pattern added (Section~\ref{sec:proxy}, Figure~\ref{fig:proxy}): role checks moved out of the services into \texttt{DonationServiceProxy} and \texttt{AdminServiceProxy}. Sign-in text in DON-1 and the assumptions updated for passwords. \\
   \bottomrule
 \end{tabularx}
 
@@ -489,11 +489,11 @@ One diagram per pattern follows, each with the pattern's roles mapped to our cla
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{01-factory.png}
+  \diagram[width=\textwidth]{01-factory.pdf}
   \caption{Factory Method: creating donations}
 \end{figure}
 
-\textbf{Roles.} Creator = \texttt{DonationCreator}; ConcreteCreators = \texttt{CookedFoodCreator}, \texttt{RefrigeratedFoodCreator}, \texttt{FreshProduceCreator}, \texttt{PackagedFoodCreator} and \texttt{MoneyDonationCreator}; Product = \texttt{Donation}; ConcreteProducts = the four food donations and \texttt{MoneyDonation}; Client = \texttt{DonationFactory}, which picks the creator for the donation type. \texttt{DonationCreator.buildDonation} is \texttt{final} and calls the factory method \texttt{createDonation}, a small Template Method. \textbf{Problem solved:} \texttt{DonationService} never names a concrete donation class, so a new food type needs a new creator and no change to existing code (NFR-1).
+\textbf{Roles.} Creator = \texttt{DonationCreator}; ConcreteCreators = \texttt{CookedFoodCreator}, \texttt{RefrigeratedFoodCreator}, \texttt{FreshProduceCreator}, \texttt{PackagedFoodCreator} and \texttt{MoneyDonationCreator}; Product = \texttt{Donation}; ConcreteProducts = the four food donations and \texttt{MoneyDonation}; Client = \texttt{DonationFactory}, which looks up the creator for the donation type in its \texttt{creators} registry; \texttt{AppContext} registers one creator per \texttt{DonationType} at start-up. \texttt{DonationCreator.buildDonation} is \texttt{final} and calls the factory method \texttt{createDonation}, a small Template Method. \textbf{Problem solved:} \texttt{DonationService} never names a concrete donation class, and the factory has no \texttt{switch} on the type, so a new food type needs a new creator and one \texttt{register} call at start-up, with no change to the factory (NFR-1).
 
 \begin{figure}[H]
   \centering
@@ -505,7 +505,7 @@ One diagram per pattern follows, each with the pattern's roles mapped to our cla
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.65\textwidth]{03-singleton.png}
+  \diagram[width=0.65\textwidth]{03-singleton.pdf}
   \caption{Singleton: the shared database connection}
 \end{figure}
 
@@ -533,7 +533,7 @@ One diagram per pattern follows, each with the pattern's roles mapped to our cla
   \caption{MVC, using the \textit{My donations} screen as an example}
 \end{figure}
 
-\textbf{Roles.} Model = \texttt{model.*}, \texttt{service}, \texttt{persistence} and \texttt{notification} (here \texttt{DonationService}, \texttt{ReceiptService} and \texttt{Donation}); View = the FXML file \texttt{my-donations.fxml} with the helpers in \texttt{view}; Controller = \texttt{MyDonationsController}. \texttt{ControllerFactory} creates each controller with the services it takes from \texttt{AppContext}, \texttt{Navigator} loads the screens, and \texttt{Session} holds the signed-in user. \textbf{Problem solved:} the Model has no JavaFX code, so screens can change without touching the business logic (NFR-2).
+\textbf{Roles.} Model = \texttt{model.*}, \texttt{service}, \texttt{persistence} and \texttt{notification} (here \texttt{DonationOperations}, \texttt{ReceiptService} and \texttt{Donation}; \texttt{AppContext} hands out the \texttt{DonationServiceProxy} behind \texttt{DonationOperations}, see Section~\ref{sec:proxy}); View = the FXML file \texttt{my-donations.fxml} with the helpers in \texttt{view}; Controller = \texttt{MyDonationsController}. \texttt{ControllerFactory} creates each controller with the services it takes from \texttt{AppContext}, \texttt{Navigator} loads the screens, and \texttt{Session} holds the signed-in user. \textbf{Problem solved:} the Model has no JavaFX code, so screens can change without touching the business logic (NFR-2).
 
 \subsubsection{Proxy (Phase 2)}\label{sec:proxy}
 
