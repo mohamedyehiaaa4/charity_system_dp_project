@@ -138,16 +138,16 @@ The course told us which patterns Phase 1 had to use. The real question was \emp
 
 \textbf{The problem.} We have five kinds of donation: cooked meal, refrigerated, fresh produce, packaged and money. The donation form gives us a type and a pile of input, and we need the right class out of it. The input also needs checking first (is there a quantity, is the pickup window valid, and so on). We didn't want every screen or service doing its own \texttt{new CookedFoodDonation(...)} and its own checks.
 
-\textbf{How it went.} Our first version was one \texttt{DonationFactory} with a \texttt{switch} on the type. It worked, but every new type meant editing that switch, and the course pattern is the Factory \emph{Method}, not just a factory class. So in a second commit we changed it to proper Factory Method creators:
+\textbf{How it works.} At startup, \texttt{AppContext} registers one creator for each \texttt{DonationType}. The factory uses the same registry for new submissions and for donations loaded from the database.
 
 \begin{itemize}[nosep]
   \item \texttt{DonationCreator} is an abstract class with a shared \texttt{buildDonation()} method that fills in the common fields, and an abstract \texttt{createDonation()} method (the factory method).
   \item Each type has its own creator (\texttt{CookedFoodCreator}, \texttt{MoneyDonationCreator}, \ldots) that only decides which class to create.
-  \item \texttt{DonationFactory} stays as the one entry point. It validates the input, picks the creator for the type and hands the work over.
+  \item \texttt{DonationFactory} validates new requests and looks up the creator by type. When restoring a donation, it skips the new submission checks and restores the saved ID, status, timestamp, rejection reason and add-ons.
 \end{itemize}
 
 \begin{lstlisting}
-abstract class DonationCreator {
+public abstract class DonationCreator {
     final Donation buildDonation(DonationRequest data) {
         Donation donation = createDonation(data);   // subclass decides the class
         donation.setDonor(data.getDonor());
@@ -160,11 +160,11 @@ abstract class DonationCreator {
 }
 \end{lstlisting}
 
-Adding a new food type now means one new donation class and one new creator, and nothing else has to change. The factory also gave us a good place for small rules, like using the donor's own address when the pickup address is left empty.
+The final \texttt{buildDonation} method fixes the order of the steps, so it also illustrates Template Method. To support a new food type, we add its enum value, donation class and creator, then register the creator in \texttt{AppContext}. The selection logic in \texttt{DonationFactory} stays the same.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{01-factory.png}
+  \includegraphics[width=\textwidth]{01-factory.pdf}
   \caption{Factory Method in our code}
 \end{figure}
 
@@ -211,7 +211,7 @@ There were two details we had to agree on. First, the wrapping \textbf{order} is
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.6\textwidth]{03-singleton.png}
+  \includegraphics[width=0.6\textwidth]{03-singleton.pdf}
   \caption{Singleton in our code}
 \end{figure}
 

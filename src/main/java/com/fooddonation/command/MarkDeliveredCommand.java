@@ -17,11 +17,11 @@ public class MarkDeliveredCommand implements Command {
 
     @Override
     public void execute() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        donations.markDelivered(caller, donationId);
     }
 
     @Override
     public String description() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return "Delivered donation #" + donationId;
     }
 }

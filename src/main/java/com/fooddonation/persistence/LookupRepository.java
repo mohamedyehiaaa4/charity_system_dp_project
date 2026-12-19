@@ -96,8 +96,12 @@ public class LookupRepository {
     }
 
     public void delete(User caller, LookupType type, long id) {
+        deleteAndReturnName(caller, type, id);
+    }
+
+    public String deleteAndReturnName(User caller, LookupType type, long id) {
         requireCoordinator(caller);
-        String sql = "DELETE FROM " + tableFor(type) + " WHERE id = ?";
+        String sql = "DELETE FROM " + tableFor(type) + " WHERE id = ? RETURNING name";
         synchronized (db) {
             requireEditable(type, id);
             if (isUsedByDonation(type, id)) {
@@ -105,9 +109,33 @@ public class LookupRepository {
             }
             try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
                 statement.setLong(1, id);
-                statement.executeUpdate();
+                try (ResultSet row = statement.executeQuery()) {
+                    if (!row.next()) {
+                        throw new IllegalArgumentException("Entry not found: " + id);
+                    }
+                    return row.getString("name");
+                }
             } catch (SQLException e) {
                 throw new IllegalStateException("Could not delete entry " + id, e);
+            }
+        }
+    }
+
+    /** Preserve the ID so earlier commands still refer to the same entry after undo. */
+    public void restore(User caller, LookupType type, long id, String name) {
+        requireCoordinator(caller);
+        String cleanName = cleanName(name);
+        String sql = "INSERT INTO " + tableFor(type) + " (id, name) VALUES (?, ?)";
+        synchronized (db) {
+            if (findByName(type, cleanName).isPresent()) {
+                throw new IllegalArgumentException("Name already exists: " + cleanName);
+            }
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setLong(1, id);
+                statement.setString(2, cleanName);
+                statement.executeUpdate();
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not restore entry " + id, e);
             }
         }
     }

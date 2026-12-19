@@ -6,6 +6,7 @@ import com.fooddonation.service.LookupService;
 
 /** DON-7: Renames a lookup entry. Undo puts the old name back. (owner: Ezz) */
 public class RenameLookupCommand implements Command {
+    private String previousName;
     private final LookupService lookups;
     private final User caller;
     private final LookupType type;
@@ -22,12 +23,20 @@ public class RenameLookupCommand implements Command {
 
     @Override
     public void execute() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        if (previousName != null) {
+            throw new IllegalStateException("Entry already renamed");
+        }
+        String original = lookups.getAll(type).stream()
+                .filter(entry -> entry.getId() == id)
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Entry not found: " + id))
+                .getName();
+        lookups.rename(caller, type, id, newName);
+        previousName = original;
     }
 
     @Override
     public String description() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return "Renamed " + type + " #" + id + " to '" + newName.trim() + "'";
     }
 
     @Override
@@ -37,6 +46,10 @@ public class RenameLookupCommand implements Command {
 
     @Override
     public void undo() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        if (previousName == null) {
+            throw new IllegalStateException("No rename to undo");
+        }
+        lookups.rename(caller, type, id, previousName);
+        previousName = null;
     }
 }

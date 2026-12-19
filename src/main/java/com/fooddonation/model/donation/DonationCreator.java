@@ -1,7 +1,7 @@
 package com.fooddonation.model.donation;
 
 /** Factory Method creator: subclasses choose the product used by the shared build operation. */
-abstract class DonationCreator {
+public abstract class DonationCreator {
 
     final Donation buildDonation(DonationRequest data) {
         Donation donation = createDonation(data);

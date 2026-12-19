@@ -6,6 +6,7 @@ import com.fooddonation.service.LookupService;
 
 /** DON-7: Adds a lookup entry. Undo deletes it. (owner: Ezz) */
 public class AddLookupCommand implements Command {
+    private Long createdId;
     private final LookupService lookups;
     private final User caller;
     private final LookupType type;
@@ -20,12 +21,15 @@ public class AddLookupCommand implements Command {
 
     @Override
     public void execute() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        if (createdId != null) {
+            throw new IllegalStateException("Entry already added");
+        }
+        createdId = lookups.create(caller, type, name).getId();
     }
 
     @Override
     public String description() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return "Added " + type + " '" + name.trim() + "'";
     }
 
     @Override
@@ -35,6 +39,10 @@ public class AddLookupCommand implements Command {
 
     @Override
     public void undo() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        if (createdId == null) {
+            throw new IllegalStateException("No addition to undo");
+        }
+        lookups.delete(caller, type, createdId);
+        createdId = null;
     }
 }

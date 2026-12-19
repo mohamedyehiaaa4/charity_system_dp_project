@@ -26,7 +26,13 @@ import com.fooddonation.service.donationevent.CoordinatorNotificationObserver;
 import com.fooddonation.service.donationevent.DonorNotificationObserver;
 import com.fooddonation.service.donationevent.ReceiptObserver;
 import com.fooddonation.service.donationevent.VolunteerNotificationObserver;
+import com.fooddonation.model.donation.CookedFoodCreator;
 import com.fooddonation.model.donation.DonationFactory;
+import com.fooddonation.model.donation.DonationType;
+import com.fooddonation.model.donation.FreshProduceCreator;
+import com.fooddonation.model.donation.MoneyDonationCreator;
+import com.fooddonation.model.donation.PackagedFoodCreator;
+import com.fooddonation.model.donation.RefrigeratedFoodCreator;
 import com.fooddonation.notification.ChannelType;
 import com.fooddonation.notification.EmailNotification;
 import com.fooddonation.notification.InAppInbox;
@@ -76,11 +82,21 @@ public class AppContext implements AutoCloseable {
     private final DonationFacade donationFacade;
     private final EventFacade eventFacade;
 
+    static DonationFactory createDonationFactory() {
+        DonationFactory factory = new DonationFactory();
+        factory.register(DonationType.COOKED, new CookedFoodCreator());
+        factory.register(DonationType.REFRIGERATED, new RefrigeratedFoodCreator());
+        factory.register(DonationType.FRESH, new FreshProduceCreator());
+        factory.register(DonationType.PACKAGED, new PackagedFoodCreator());
+        factory.register(DonationType.MONEY, new MoneyDonationCreator());
+        return factory;
+    }
+
     public AppContext(AppConfig config) {
         db = DatabaseConnection.getInstance();
         db.initialize();
 
-        factory = new DonationFactory();
+        factory = createDonationFactory();
         users = new UserRepository(db);
         lookups = new LookupRepository(db);
         donations = new DonationRepository(db, factory);
