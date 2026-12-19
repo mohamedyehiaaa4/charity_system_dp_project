@@ -1,9 +1,18 @@
 package com.fooddonation.controller;
 
+import com.fooddonation.command.ApproveDonationCommand;
+import com.fooddonation.command.Command;
+import com.fooddonation.command.CommandInvoker;
+import com.fooddonation.command.CommandRecord;
+import com.fooddonation.command.MarkDeliveredCommand;
+import com.fooddonation.command.MarkPickedUpCommand;
+import com.fooddonation.command.RejectDonationCommand;
 import com.fooddonation.model.donation.Donation;
-import com.fooddonation.model.donation.MoneyDonation;
+import com.fooddonation.model.donation.state.DonationAction;
+import com.fooddonation.model.donation.state.DonationStates;
 import com.fooddonation.model.lookup.DonationStatus;
 import com.fooddonation.service.DonationOperations;
+import com.fooddonation.service.PaymentService;
 import com.fooddonation.service.ReceiptService;
 import com.fooddonation.view.Controls;
 import com.fooddonation.view.Formats;
@@ -17,21 +26,24 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.LongConsumer;
+import java.util.Set;
+import java.util.function.LongFunction;
 
 /** DON-5 and DON-6: the coordinator reviews donations and moves them through the lifecycle. */
 public class ReviewDonationsController implements Refreshable {
     private static final String ALL = "All statuses";
     private static final int HIGH_PRIORITY = 10;
+    private static final int HISTORY_SHOWN = 20;
     private static final PseudoClass URGENT = PseudoClass.getPseudoClass("urgent");
 
     private final DonationOperations donations;
     private final ReceiptService receipts;
+    private final PaymentService payments;
+    private final CommandInvoker commands;
     private final Session session;
 
     @FXML private Label waitingValue;
@@ -55,11 +67,18 @@ public class ReviewDonationsController implements Refreshable {
     @FXML private Button pickedUpButton;
     @FXML private Button deliveredButton;
     @FXML private Button receiptButton;
+    @FXML private TableView<CommandRecord> historyTable;
+    @FXML private TableColumn<CommandRecord, String> historyTimeColumn;
+    @FXML private TableColumn<CommandRecord, String> historyUserColumn;
+    @FXML private TableColumn<CommandRecord, String> historyActionColumn;
     @FXML private Label message;
 
-    public ReviewDonationsController(DonationOperations donations, ReceiptService receipts, Session session) {
+    public ReviewDonationsController(DonationOperations donations, ReceiptService receipts, PaymentService payments,
+                                     CommandInvoker commands, Session session) {
         this.donations = donations;
         this.receipts = receipts;
+        this.payments = payments;
+        this.commands = commands;
         this.session = session;
     }
 
@@ -94,6 +113,11 @@ public class ReviewDonationsController implements Refreshable {
             }
         });
         table.setPlaceholder(new Label("No donations match."));
+
+        Controls.column(historyTimeColumn, r -> Formats.dateTime(r.getExecutedAt()));
+        Controls.column(historyUserColumn, CommandRecord::getUserName);
+        Controls.column(historyActionColumn, CommandRecord::getDescription);
+        historyTable.setPlaceholder(new Label("No actions yet."));
         table.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> updateButtons(selected));
         updateButtons(null);
     }
@@ -117,6 +141,8 @@ public class ReviewDonationsController implements Refreshable {
                     .ifPresent(d -> table.getSelectionModel().select(d));
         }
         updateButtons(table.getSelectionModel().getSelectedItem());
+        // the invoker's log, newest first
+        historyTable.getItems().setAll(commands.history().stream().limit(HISTORY_SHOWN).toList());
     }
 
     /** Donations waiting for review, shown next to "Donations" in the sidebar. */
@@ -132,13 +158,7 @@ public class ReviewDonationsController implements Refreshable {
         approvedValue.setText(String.valueOf(count(all, DonationStatus.APPROVED)));
         pickedUpValue.setText(String.valueOf(count(all, DonationStatus.PICKED_UP)));
         expiringValue.setText(String.valueOf(all.stream().filter(d -> Formats.nearExpiry(d, today)).count()));
-        BigDecimal money = all.stream()
-                .filter(d -> !DonationStatus.REJECTED.equals(Formats.status(d)))
-                .map(Donation::getBaseDonation)
-                .filter(d -> d instanceof MoneyDonation m && m.getAmount() != null)
-                .map(d -> ((MoneyDonation) d).getAmount())
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        moneyValue.setText(money.stripTrailingZeros().toPlainString());
+        moneyValue.setText(payments.totalReceived().stripTrailingZeros().toPlainString());
     }
 
     private static long count(List<Donation> all, String status) {
@@ -153,23 +173,23 @@ public class ReviewDonationsController implements Refreshable {
 
     @FXML
     private void approve() {
-        change(id -> donations.approve(session.getUser(), id), "approved");
+        change(id -> new ApproveDonationCommand(donations, session.getUser(), id), "approved");
     }
 
     @FXML
     private void reject() {
         Controls.ask(table, "Reject donation", "Why is this donation rejected?", "Reason the donor will see")
-                .ifPresent(reason -> change(id -> donations.reject(session.getUser(), id, reason), "rejected"));
+                .ifPresent(reason -> change(id -> new RejectDonationCommand(donations, session.getUser(), id, reason), "rejected"));
     }
 
     @FXML
     private void markPickedUp() {
-        change(id -> donations.markPickedUp(session.getUser(), id), "marked as picked up");
+        change(id -> new MarkPickedUpCommand(donations, session.getUser(), id), "marked as picked up");
     }
 
     @FXML
     private void markDelivered() {
-        change(id -> donations.markDelivered(session.getUser(), id), "marked as delivered");
+        change(id -> new MarkDeliveredCommand(donations, session.getUser(), id), "marked as delivered");
     }
 
     @FXML
@@ -194,10 +214,11 @@ public class ReviewDonationsController implements Refreshable {
         refresh();
     }
 
-    private void change(LongConsumer action, String done) {
+    /** Every action runs as a Command, so the invoker logs who did what. */
+    private void change(LongFunction<Command> command, String done) {
         try {
             long id = selectedId();
-            action.accept(id);
+            commands.run(session.getUser(), command.apply(id));
             Controls.ok(message, "Donation #" + id + " " + done + ". The donor has been notified.");
             refresh();
         } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
@@ -213,13 +234,15 @@ public class ReviewDonationsController implements Refreshable {
         return selected.getId();
     }
 
-    /** Only the moves the lifecycle allows from the selected donation's status are enabled. */
+    /** Only the moves the selected donation's state allows are enabled (State pattern). */
     private void updateButtons(Donation selected) {
-        String status = selected == null ? "" : Formats.status(selected);
-        approveButton.setDisable(!DonationStatus.SUBMITTED.equals(status));
-        rejectButton.setDisable(!DonationStatus.SUBMITTED.equals(status));
-        pickedUpButton.setDisable(!DonationStatus.APPROVED.equals(status));
-        deliveredButton.setDisable(!DonationStatus.PICKED_UP.equals(status));
+        Set<DonationAction> allowed = selected == null
+                ? Set.of()
+                : DonationStates.forStatus(selected.getStatus().getName()).allowedActions();
+        approveButton.setDisable(!allowed.contains(DonationAction.APPROVE));
+        rejectButton.setDisable(!allowed.contains(DonationAction.REJECT));
+        pickedUpButton.setDisable(!allowed.contains(DonationAction.PICK_UP));
+        deliveredButton.setDisable(!allowed.contains(DonationAction.DELIVER));
         receiptButton.setDisable(selected == null || !ReceiptService.isAccepted(selected));
     }
 }

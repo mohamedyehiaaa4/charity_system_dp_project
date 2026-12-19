@@ -9,6 +9,13 @@ public final class AssignmentStates {
     }
 
     public static AssignmentState forStatus(AssignmentStatus status) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ashry)");
+        if (status == null) {
+            throw new IllegalArgumentException("An assignment status is required");
+        }
+        return switch (status) {
+            case ASSIGNED -> new AssignedState();
+            case IN_PROGRESS -> new InProgressState();
+            case COMPLETE -> new CompleteState();
+        };
     }
 }

@@ -66,6 +66,20 @@
         </TableView>
     </VBox>
 
+    <VBox styleClass="panel">
+        <HBox styleClass="toolbar">
+            <Label text="Recent actions" styleClass="card-title"/>
+        </HBox>
+        <TableView fx:id="historyTable" prefHeight="150" minHeight="150">
+            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+            <columns>
+                <TableColumn fx:id="historyTimeColumn" text="When" prefWidth="130"/>
+                <TableColumn fx:id="historyUserColumn" text="By" prefWidth="150"/>
+                <TableColumn fx:id="historyActionColumn" text="Action" prefWidth="400"/>
+            </columns>
+        </TableView>
+    </VBox>
+
     <HBox spacing="10" alignment="CENTER_LEFT">
         <Label fx:id="message" wrapText="true" styleClass="message" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
         <Button text="Check for near expiry now" onAction="#checkExpiry"/>

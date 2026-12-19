@@ -553,6 +553,41 @@ One diagram per pattern follows, each with the pattern's roles mapped to our cla
 \end{figure}
 \end{landscape}
 
+\subsubsection{State (Phase 2)}\label{sec:state}
+
+\begin{sloppypar}
+Figure~\ref{fig:state} shows both uses of the pattern. \textbf{Roles.} State = \texttt{DonationState}; ConcreteStates = \texttt{SubmittedState}, \texttt{ApprovedState}, \texttt{PickedUpState}, \texttt{RejectedState} and \texttt{DeliveredState}, one per donation status (Figure~\ref{fig:lifecycle}); Context = \texttt{DonationService}; Client = \texttt{ReviewDonationsController}. Each state has \texttt{approve()}, \texttt{reject()}, \texttt{pickUp()} and \texttt{deliver()}. By default every move throws \texttt{IllegalStateException}, so a state overrides only the moves it allows and returns the next state; \texttt{RejectedState} and \texttt{DeliveredState} override none, so they are final. \texttt{allowedActions()} lists the moves as a \texttt{Set<DonationAction>}. The status stays stored by name in \texttt{donations.status\_id}, so \texttt{DonationService} holds no state field: on each move it gets the state with \texttt{DonationStates.forStatus(statusName)}, applies the move, saves the next state's \texttt{statusName()}, keeps the rejection reason and fires the donation event (Observer). The coordinator screen enables only the buttons whose action is in the selected donation's \texttt{allowedActions()} (DON-5, DON-11).
+
+\textbf{Second use: volunteer assignments.} State = \texttt{AssignmentState}; ConcreteStates = \texttt{AssignedState}, \texttt{InProgressState} and \texttt{CompleteState}; Context = \texttt{VolunteerService}. \texttt{start()} and \texttt{complete()} are refused by default in the same way, and \texttt{AssignmentStates.forStatus(status)} turns the stored \texttt{AssignmentStatus} into its state (Figure~\ref{fig:assignment-lifecycle}, VOL-2).
+
+\textbf{Problem solved:} in Phase 1, \texttt{DonationService.changeStatus} compared a \texttt{from} and a \texttt{to} status string for every move, and the coordinator screen repeated the same rules to enable its buttons. Now the rules for each status live in one class, the service and the screen ask the state instead of repeating them, and a new status is a new state class rather than a change to every check.
+\end{sloppypar}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      node distance=1.2cm and 1.6cm,
+      st/.style={draw, rounded corners, minimum width=2.2cm, minimum height=0.8cm, font=\small},
+      fin/.style={st, double},
+      ar/.style={-{Stealth}, thick}]
+    \node[st]  (as) {Assigned};
+    \node[st, right=of as] (ip) {In progress};
+    \node[fin, right=of ip] (co) {Complete};
+    \draw[ar] (as) -- node[above, font=\scriptsize] {start} (ip);
+    \draw[ar] (ip) -- node[above, font=\scriptsize] {complete} (co);
+  \end{tikzpicture}
+  \caption{Volunteer assignment lifecycle. Double borders mark final statuses.}
+  \label{fig:assignment-lifecycle}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \diagram[width=\linewidth,height=0.85\textheight,keepaspectratio]{13-state.pdf}
+  \caption{State: what each donation and assignment status allows}\label{fig:state}
+\end{figure}
+\end{landscape}
+
 % The whole-system diagram: one page of 00-overview.drawio per sub-figure.
 \newcommand{\overviewpage}[2]{%
   \begin{subfigure}{\linewidth}
