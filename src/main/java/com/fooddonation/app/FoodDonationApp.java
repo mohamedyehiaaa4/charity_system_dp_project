@@ -16,7 +16,7 @@ public class FoodDonationApp extends Application {
         context = new AppContext(config);
         context.start();
 
-        Session session = new Session();
+        Session session = new Session(context.getCommands()::clearUndo);
         Navigator navigator = new Navigator(stage);
         navigator.setControllerFactory(new ControllerFactory(context, config, session, navigator));
 
