@@ -34,4 +34,12 @@ public class LookupService {
     public void delete(User caller, LookupType type, long id) {
         lookups.delete(caller, type, id);
     }
+
+    public String deleteAndReturnName(User caller, LookupType type, long id) {
+        return lookups.deleteAndReturnName(caller, type, id);
+    }
+
+    public void restore(User caller, LookupType type, long id, String name) {
+        lookups.restore(caller, type, id, name);
+    }
 }
