@@ -19,11 +19,11 @@ public class RejectDonationCommand implements Command {
 
     @Override
     public void execute() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        donations.reject(caller, donationId, reason);
     }
 
     @Override
     public String description() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return "Rejected donation #" + donationId;
     }
 }
