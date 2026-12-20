@@ -12,11 +12,20 @@ public class ImpactReportDocument extends DocumentGenerator {
 
     @Override
     protected String title() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Resha)");
+        return "Impact report " + report.getFrom().format(DATE) + " to " + report.getTo().format(DATE);
     }
 
     @Override
     protected String body() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Resha)");
+        StringBuilder text = new StringBuilder()
+                .append("Beneficiaries served: ").append(report.getBeneficiariesServed()).append('\n')
+                .append("Distributions made: ").append(report.getDistributionCount()).append('\n')
+                .append("Total quantity given out: ").append(number(report.getTotalQuantity()));
+        if (!report.getServedByType().isEmpty()) {
+            text.append("\nServed by type:");
+            report.getServedByType().forEach((type, count) ->
+                    text.append("\n  ").append(label(type)).append(": ").append(count));
+        }
+        return text.toString();
     }
 }
