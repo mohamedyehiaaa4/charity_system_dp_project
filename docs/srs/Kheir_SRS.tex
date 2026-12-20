@@ -136,7 +136,7 @@ The requirements in this document cover the whole system. Delivery is split into
     \midrule
     Donation Management           & Phase 1 (implemented) \\
     Communication (notifications) & Phase 1 (the part used by Donation Management); completed in Phase 2 \\
-    Beneficiary Management        & Phase 2 \\
+    Beneficiary Management        & Phase 2 (implemented) \\
     Volunteer Management          & Phase 2 \\
     Event Management              & Phase 2 \\
     Payment                       & Phase 2 \\
@@ -412,6 +412,7 @@ The GUI opens on a sign-in screen, from which a new donor can register. After si
   Donor $\rightarrow$ My donations & List of the donor's donations with a progress tracker; receipts and annual summary (DON-8, DON-10). \\
   Coordinator $\rightarrow$ Donations & Dashboard cards, search, status filter; approve, reject, mark picked up and delivered (DON-5, DON-11). \\
   Coordinator $\rightarrow$ Lookup tables & Add, view, rename and delete food categories and storage types (DON-7). \\
+  Coordinator $\rightarrow$ Beneficiaries & Add, edit and delete beneficiaries, highest priority first; give out delivered food; see each beneficiary's history; show the impact report for two dates (BEN-1 to BEN-4). \\
   Inbox & In-app messages for the signed-in user (DON-6, COM-1). \\
   My emails \& SMS & The simulated emails and SMS sent to the signed-in user (COM-4). \\
   Profile & View and edit profile and notification channel (DON-8, COM-2, COM-5). \\
@@ -490,7 +491,7 @@ One diagram per pattern follows, each with the pattern's roles mapped to our cla
 \begin{figure}[H]
   \centering
   \diagram[width=\textwidth]{01-factory.pdf}
-  \caption{Factory Method: creating donations}
+  \caption{Factory Method: creating donations}\label{fig:factory}
 \end{figure}
 
 \textbf{Roles.} Creator = \texttt{DonationCreator}; ConcreteCreators = \texttt{CookedFoodCreator}, \texttt{RefrigeratedFoodCreator}, \texttt{FreshProduceCreator}, \texttt{PackagedFoodCreator} and \texttt{MoneyDonationCreator}; Product = \texttt{Donation}; ConcreteProducts = the four food donations and \texttt{MoneyDonation}; Client = \texttt{DonationFactory}, which looks up the creator for the donation type in its \texttt{creators} registry; \texttt{AppContext} registers one creator per \texttt{DonationType} at start-up. \texttt{DonationCreator.buildDonation} is \texttt{final} and calls the factory method \texttt{createDonation}, a small Template Method. \textbf{Problem solved:} \texttt{DonationService} never names a concrete donation class, and the factory has no \texttt{switch} on the type, so a new food type needs a new creator and one \texttt{register} call at start-up, with no change to the factory (NFR-1).
@@ -588,6 +589,24 @@ Figure~\ref{fig:state} shows both uses of the pattern. \textbf{Roles.} State = \
 \end{figure}
 \end{landscape}
 
+\subsubsection{Template Method (Phase 2)}\label{sec:template}
+
+\begin{sloppypar}
+\textbf{Roles.} AbstractClass = \texttt{DocumentGenerator}; template method = \texttt{generate()}, which is \texttt{final} and always builds a document in the same four steps: \texttt{header()}, \texttt{title()}, \texttt{body()}, \texttt{footer()}. Primitive operations = \texttt{title()} and \texttt{body()}, which are abstract, so every document must supply them. Hooks = \texttt{header()}, which returns the charity's letterhead, and \texttt{footer()}, which returns nothing; a document overrides them only when it needs to, and a step that returns nothing is left out. ConcreteClasses = \texttt{DonationReceiptDocument} and \texttt{AnnualTaxSummaryDocument} (DON-10), \texttt{VolunteerCertificateDocument} (VOL-3) and \texttt{ImpactReportDocument} (BEN-4); each one holds the data it prints and fills in only its own steps. Client = \texttt{BeneficiariesController}, which shows the impact report; \texttt{VolunteerService} uses the certificate, and \texttt{DonationFacade} will use the receipt (Figure~\ref{fig:template}).
+
+\textbf{Problem solved:} receipts, tax summaries, certificates and impact reports all share one layout, but each has its own content. Without the pattern every document would build the whole text itself and repeat the letterhead and the order of the parts. Now the layout is written once in \texttt{generate()}, and because it is \texttt{final} no document can skip a step or change the order. A new document is a new subclass with a \texttt{title()} and a \texttt{body()}, with no change to the existing ones (NFR-1, NFR-3).
+
+\textbf{Second use.} \texttt{DonationCreator.buildDonation()} in the Factory Method (Figure~\ref{fig:factory}) is also a template method: it is \texttt{final}, calls the factory method \texttt{createDonation()} for the step that differs, and then fills in the fields every donation shares.
+\end{sloppypar}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \diagram[width=\linewidth,height=0.85\textheight,keepaspectratio]{15-template-method.pdf}
+  \caption{Template Method: generated documents}\label{fig:template}
+\end{figure}
+\end{landscape}
+
 % The whole-system diagram: one page of 00-overview.drawio per sub-figure.
 \newcommand{\overviewpage}[2]{%
   \begin{subfigure}{\linewidth}
@@ -659,10 +678,10 @@ Figure~\ref{fig:state} shows both uses of the pattern. \textbf{Roles.} State = \
   COM-3  & Other modules reuse Communication & Communication & Partly \\
   COM-4  & Each user sees their own emails and SMS & Communication & Implemented \\
   COM-5  & SMS needs a phone number & Communication & Implemented \\
-  BEN-1  & Three kinds of beneficiaries & Beneficiary Management & Phase 2 \\
-  BEN-2  & Beneficiary profile and priority level & Beneficiary Management & Phase 2 \\
-  BEN-3  & Record distributions and history & Beneficiary Management & Phase 2 \\
-  BEN-4  & Program impact report & Beneficiary Management & Phase 2 \\
+  BEN-1  & Three kinds of beneficiaries & Beneficiary Management & Implemented \\
+  BEN-2  & Beneficiary profile and priority level & Beneficiary Management & Implemented \\
+  BEN-3  & Record distributions and history & Beneficiary Management & Implemented \\
+  BEN-4  & Program impact report & Beneficiary Management & Implemented \\
   VOL-1  & Volunteer profiles, skills, availability & Volunteer Management & Phase 2 \\
   VOL-2  & Assign volunteers to pickups and deliveries & Volunteer Management & Phase 2 \\
   VOL-3  & Volunteer hours and certificates & Volunteer Management & Phase 2 \\
@@ -681,7 +700,7 @@ Figure~\ref{fig:state} shows both uses of the pattern. \textbf{Roles.} State = \
   \bottomrule
 \end{longtable}
 
-Totals: 35 requirements; 21 implemented, 1 partly implemented, 13 planned for Phase 2.
+Totals: 35 requirements; 25 implemented, 1 partly implemented, 9 planned for Phase 2.
 
 \subsection{Phase 1 Implementation}
 
