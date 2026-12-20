@@ -123,7 +123,7 @@ public class AppContext implements AutoCloseable {
 
         // Phase 2. Screens use the proxies and facades, never the real subjects behind them.
         donationOperations = new DonationServiceProxy(donationService);
-        beneficiaries = new BeneficiaryService(new BeneficiaryRepository(db), donations, clock);
+        beneficiaries = new BeneficiaryService(new BeneficiaryRepository(db, donations), donations, clock);
         volunteers = new VolunteerService(new VolunteerRepository(db, users), users, notifications, clock);
         events = new EventService(new EventRepository(db), clock);
         payments = new PaymentService(new PaymentRepository(db), Map.of(
