@@ -1,6 +1,7 @@
 package com.fooddonation.service;
 
 import com.fooddonation.model.donation.Donation;
+import com.fooddonation.model.donation.FoodDonation;
 import com.fooddonation.model.user.Role;
 import com.fooddonation.model.user.Skill;
 import com.fooddonation.model.user.User;
@@ -13,7 +14,9 @@ import com.fooddonation.persistence.UserRepository;
 import com.fooddonation.persistence.VolunteerRepository;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /** VOL-1..4: volunteer profiles, assignments, hours and certificates. (owner: Ezz) */
 public class VolunteerService {
@@ -65,7 +68,41 @@ public class VolunteerService {
 
     /** VOL-4: volunteers whose skills fit the task, best match first. */
     public List<Volunteer> suggestVolunteers(User caller, Donation donation, TaskType task) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        requireRole(caller, Role.COORDINATOR);
+        FoodDonation food = requireFoodTask(donation, task);
+        return volunteers.findAllVolunteers().stream()
+                .filter(v -> eligible(v, task))
+                .sorted(Comparator.comparingInt((Volunteer v) -> availabilityRank(v, food, task))
+                        .thenComparing(v -> !v.getSkills().contains(Skill.DRIVER)))
+                .toList();
+    }
+
+    private static FoodDonation requireFoodTask(Donation donation, TaskType task) {
+        if (task == null || donation == null || !(donation.getBaseDonation() instanceof FoodDonation food)) {
+            throw new IllegalArgumentException("Select a food donation and task");
+        }
+        return food;
+    }
+
+    private static boolean eligible(Volunteer volunteer, TaskType task) {
+        return volunteer.isActive() && (volunteer.getSkills().contains(Skill.DRIVER)
+                || (task == TaskType.PICKUP && volunteer.getSkills().contains(Skill.PACKER)));
+    }
+
+    // Availability is free text. A weekday is a ranking hint, never proof of a time slot.
+    private static int availabilityRank(Volunteer volunteer, FoodDonation food, TaskType task) {
+        String availability = volunteer.getAvailability();
+        if (availability.isBlank()) {
+            return 2;
+        }
+        if (task == TaskType.PICKUP && food.getPickupStart() != null) {
+            String day = food.getPickupStart().getDayOfWeek().name();
+            String text = availability.toUpperCase(Locale.ROOT);
+            if (text.matches(day + "S?(\\s+.*)?")) {
+                return 0;
+            }
+        }
+        return 1;
     }
 
     /** VOL-2: also notifies the volunteer through NotificationService (COM-3). */
