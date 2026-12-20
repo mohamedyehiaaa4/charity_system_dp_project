@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.VBox?>
-
-<!-- Placeholder page. Replace the content; keep fx:controller. -->
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.fooddonation.controller.MyTasksController" styleClass="page" spacing="12">
-    <VBox spacing="2">
-        <Label text="My tasks" styleClass="page-title"/>
-        <Label text="VOL-2 · Owner: Ezz · Coming in Phase 2." styleClass="muted"/>
-    </VBox>
+    <Label text="My tasks" styleClass="page-title"/>
+    <Label text="Select a task to see pickup details and update its status." styleClass="muted"/>
+    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+        <columns>
+            <TableColumn fx:id="task" text="Task" prefWidth="100"/>
+            <TableColumn fx:id="donation" text="Donation" prefWidth="220"/>
+            <TableColumn fx:id="assigned" text="Assigned on" prefWidth="155"/>
+            <TableColumn fx:id="status" text="Status" prefWidth="125"/>
+        </columns>
+    </TableView>
+    <Label fx:id="details" wrapText="true"/>
+    <HBox spacing="10">
+        <Button fx:id="startButton" text="Start task" onAction="#start"/>
+        <Button fx:id="completeButton" text="Mark complete" styleClass="primary" onAction="#complete"/>
+    </HBox>
+    <Label fx:id="message" styleClass="message" wrapText="true"/>
 </VBox>

@@ -82,7 +82,7 @@ public class AppContext implements AutoCloseable {
     private final DonationFacade donationFacade;
     private final EventFacade eventFacade;
 
-    static DonationFactory createDonationFactory() {
+    public static DonationFactory createDonationFactory() {
         DonationFactory factory = new DonationFactory();
         factory.register(DonationType.COOKED, new CookedFoodCreator());
         factory.register(DonationType.REFRIGERATED, new RefrigeratedFoodCreator());
@@ -116,7 +116,8 @@ public class AppContext implements AutoCloseable {
         // observers are attached once, here
         donationService.attach(new CoordinatorNotificationObserver(notifications, users, config.coordinatorEmail()));
         donationService.attach(new DonorNotificationObserver(notifications));
-        donationService.attach(new VolunteerNotificationObserver(notifications, config.volunteers()));
+        VolunteerRepository volunteerRepository = new VolunteerRepository(db, users, donations);
+        donationService.attach(new VolunteerNotificationObserver(notifications, volunteerRepository));
         donationService.attach(new ReceiptObserver(receipts, notifications));
 
         scheduler = new ExpiryScheduler(donationService, config.expiryCheckPeriod());
@@ -124,7 +125,7 @@ public class AppContext implements AutoCloseable {
         // Phase 2. Screens use the proxies and facades, never the real subjects behind them.
         donationOperations = new DonationServiceProxy(donationService);
         beneficiaries = new BeneficiaryService(new BeneficiaryRepository(db, donations), donations, clock);
-        volunteers = new VolunteerService(new VolunteerRepository(db, users), users, notifications, clock);
+        volunteers = new VolunteerService(volunteerRepository, users, notifications, clock);
         events = new EventService(new EventRepository(db), clock);
         payments = new PaymentService(new PaymentRepository(db), Map.of(
                 PaymentMethod.ONLINE, new OnlinePaymentAdapter(new FakeBankApi()),

@@ -1,13 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.VBox?>
-
-<!-- Placeholder page. Replace the content; keep fx:controller. -->
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.fooddonation.controller.VolunteerHoursController" styleClass="page" spacing="12">
-    <VBox spacing="2">
-        <Label text="Hours &amp; certificate" styleClass="page-title"/>
-        <Label text="VOL-3 · Owner: Ezz · Coming in Phase 2." styleClass="muted"/>
-    </VBox>
+    <Label text="Volunteer hours" styleClass="page-title"/>
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Label fx:id="total" styleClass="field-label"/>
+        <Pane HBox.hgrow="ALWAYS"/>
+        <Button fx:id="certificateButton" text="View certificate" onAction="#showCertificate" disable="true"/>
+    </HBox>
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Label text="Work date"/>
+        <DatePicker fx:id="workDate" editable="false" prefWidth="160"/>
+        <Label text="Hours"/>
+        <TextField fx:id="hours" promptText="e.g. 1.5" prefWidth="100" onAction="#logHours"/>
+    </HBox>
+    <HBox spacing="10">
+        <TextField fx:id="description" promptText="What did you work on? (optional)" HBox.hgrow="ALWAYS"/>
+        <Button fx:id="logButton" text="Log hours" styleClass="primary" onAction="#logHours"/>
+    </HBox>
+    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
+        <columns>
+            <TableColumn fx:id="dateColumn" text="Work date" prefWidth="135"/>
+            <TableColumn fx:id="hoursColumn" text="Hours" prefWidth="90"/>
+            <TableColumn fx:id="descriptionColumn" text="Description" prefWidth="360"/>
+        </columns>
+    </TableView>
+    <Label fx:id="message" styleClass="message" wrapText="true"/>
 </VBox>

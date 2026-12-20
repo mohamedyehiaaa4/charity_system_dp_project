@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.fooddonation.controller.VolunteerSkillsController"
+      styleClass="page" spacing="16" maxWidth="640">
+    <Label text="Skills &amp; availability" styleClass="page-title"/>
+    <Label text="Select the skills you can offer for volunteer tasks." wrapText="true"/>
+    <FlowPane fx:id="skills" hgap="20" vgap="10"/>
+    <Label text="When are you available?" styleClass="field-label"/>
+    <TextArea fx:id="availability" promptText="For example, Fridays from 2 to 6 pm" wrapText="true" prefRowCount="3"/>
+    <Button fx:id="saveButton" text="Save changes" onAction="#save" styleClass="primary"/>
+    <Label fx:id="message" styleClass="message" wrapText="true"/>
+</VBox>
