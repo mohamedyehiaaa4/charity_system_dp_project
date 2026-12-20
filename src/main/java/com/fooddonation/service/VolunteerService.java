@@ -1,5 +1,6 @@
 package com.fooddonation.service;
 
+import com.fooddonation.document.VolunteerCertificateDocument;
 import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.FoodDonation;
 import com.fooddonation.model.lookup.DonationStatus;
@@ -208,6 +209,14 @@ public class VolunteerService {
 
     /** VOL-3: uses VolunteerCertificateDocument. */
     public String certificate(User caller) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        Volunteer volunteer = getMyProfile(caller);
+        double hours = totalHours(volunteer.getId());
+        if (hours <= 0) {
+            throw new IllegalStateException("Log volunteer hours before generating a certificate");
+        }
+        LocalDate issuedOn = LocalDate.now(clock);
+        String reference = String.format(Locale.ROOT, "CERT-%d-%06d", issuedOn.getYear(), volunteer.getId());
+        return new VolunteerCertificateDocument(volunteer, hours, issuedOn).generate()
+                + "\n\nCertificate number: " + reference;
     }
 }

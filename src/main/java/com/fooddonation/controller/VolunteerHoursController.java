@@ -18,6 +18,7 @@ public class VolunteerHoursController implements Refreshable {
     @FXML private TextField hours;
     @FXML private TextField description;
     @FXML private Label total;
+    @FXML private Button certificateButton;
     @FXML private Label message;
     @FXML private TableView<VolunteerHours> table;
     @FXML private TableColumn<VolunteerHours, String> dateColumn;
@@ -47,9 +48,22 @@ public class VolunteerHoursController implements Refreshable {
         Controls.clear(message);
         table.getItems().clear();
         total.setText("");
+        certificateButton.setDisable(true);
         try {
             table.getItems().setAll(volunteers.getMyHours(session.getUser()));
-            total.setText("Total hours: " + number(volunteers.totalHours(session.getUser().getId())));
+            double logged = volunteers.totalHours(session.getUser().getId());
+            total.setText("Total hours: " + number(logged));
+            certificateButton.setDisable(logged <= 0);
+        } catch (IllegalStateException | SecurityException e) {
+            Controls.error(message, e);
+        }
+    }
+
+    @FXML
+    private void showCertificate() {
+        try {
+            Controls.showDocument(certificateButton, "Volunteer certificate",
+                    volunteers.certificate(session.getUser()));
         } catch (IllegalStateException | SecurityException e) {
             Controls.error(message, e);
         }

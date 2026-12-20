@@ -4,7 +4,11 @@
 <VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.fooddonation.controller.VolunteerHoursController" styleClass="page" spacing="12">
     <Label text="Volunteer hours" styleClass="page-title"/>
-    <Label fx:id="total" styleClass="field-label"/>
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Label fx:id="total" styleClass="field-label"/>
+        <Pane HBox.hgrow="ALWAYS"/>
+        <Button fx:id="certificateButton" text="View certificate" onAction="#showCertificate" disable="true"/>
+    </HBox>
     <HBox spacing="10" alignment="CENTER_LEFT">
         <Label text="Work date"/>
         <DatePicker fx:id="workDate" editable="false" prefWidth="160"/>
