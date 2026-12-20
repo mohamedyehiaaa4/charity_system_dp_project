@@ -44,6 +44,9 @@
             <Tab fx:id="logTab" text="My emails &amp; SMS">
                 <fx:include fx:id="log" source="message-log.fxml"/>
             </Tab>
+            <Tab fx:id="skillsTab" text="Skills &amp; availability">
+                <fx:include fx:id="skills" source="volunteer-skills.fxml"/>
+            </Tab>
             <Tab fx:id="profileTab" text="Profile">
                 <fx:include fx:id="profile" source="profile.fxml"/>
             </Tab>

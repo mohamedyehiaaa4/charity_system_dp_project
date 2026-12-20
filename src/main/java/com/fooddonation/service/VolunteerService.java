@@ -1,6 +1,7 @@
 package com.fooddonation.service;
 
 import com.fooddonation.model.donation.Donation;
+import com.fooddonation.model.user.Role;
 import com.fooddonation.model.user.Skill;
 import com.fooddonation.model.user.User;
 import com.fooddonation.model.user.Volunteer;
@@ -29,15 +30,37 @@ public class VolunteerService {
     }
 
     public List<Volunteer> getAll(User caller) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        requireRole(caller, Role.COORDINATOR);
+        return volunteers.findAllVolunteers();
     }
 
     public List<Volunteer> findBySkill(User caller, Skill skill) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return getAll(caller).stream().filter(v -> v.getSkills().contains(skill)).toList();
+    }
+
+    public Volunteer getMyProfile(User caller) {
+        requireRole(caller, Role.VOLUNTEER);
+        return volunteers.findVolunteer(caller.getId()).filter(User::isActive)
+                .orElseThrow(() -> new SecurityException("Active volunteer account required"));
     }
 
     public void updateProfile(User caller, Volunteer volunteer) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        Volunteer profile = getMyProfile(caller);
+        if (volunteer == null || profile.getId() != volunteer.getId()) {
+            throw new SecurityException("You can only edit your own volunteer profile");
+        }
+        if (volunteer.getSkills().contains(null)) {
+            throw new IllegalArgumentException("Invalid skill");
+        }
+        profile.setSkills(volunteer.getSkills());
+        profile.setAvailability(volunteer.getAvailability());
+        volunteers.saveProfile(profile);
+    }
+
+    private static void requireRole(User caller, Role role) {
+        if (caller == null || !caller.isActive() || caller.getRole() != role) {
+            throw new SecurityException("An active " + role + " account is required");
+        }
     }
 
     /** VOL-4: volunteers whose skills fit the task, best match first. */

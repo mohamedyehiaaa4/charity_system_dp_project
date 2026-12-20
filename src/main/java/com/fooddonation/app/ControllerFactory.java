@@ -24,6 +24,7 @@ import com.fooddonation.controller.UserManagementController;
 import com.fooddonation.controller.VolunteerAssignmentsController;
 import com.fooddonation.controller.VolunteerHoursController;
 import com.fooddonation.controller.VolunteerPanelController;
+import com.fooddonation.controller.VolunteerSkillsController;
 import javafx.util.Callback;
 
 import java.util.HashMap;
@@ -70,6 +71,8 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
                 () -> new MyEventsController(app.getEvents(), app.getEventFacade(), session));
 
         controllers.put(VolunteerPanelController.class, () -> new VolunteerPanelController(session, navigator));
+        controllers.put(VolunteerSkillsController.class,
+                () -> new VolunteerSkillsController(app.getVolunteers(), session));
         controllers.put(MyTasksController.class, () -> new MyTasksController(app.getVolunteers(), session));
         controllers.put(VolunteerHoursController.class,
                 () -> new VolunteerHoursController(app.getVolunteers(), session));

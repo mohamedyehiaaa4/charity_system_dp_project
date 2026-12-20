@@ -7,6 +7,8 @@ import java.util.Map;
 
 /** The volunteer control panel (VOL-2, VOL-3, EVT-2). Each tab has its own controller (fx:include). Owner of the panel: Ezz. */
 public class VolunteerPanelController extends PanelController {
+    @FXML private Tab skillsTab;
+    @FXML private VolunteerSkillsController skillsController;
     @FXML private Tab tasksTab;
     @FXML private Tab hoursTab;
     @FXML private Tab eventsTab;
@@ -27,6 +29,8 @@ public class VolunteerPanelController extends PanelController {
 
     @Override
     protected Map<Tab, Refreshable> tabControllers() {
-        return Map.of(tasksTab, tasksController, hoursTab, hoursController, eventsTab, eventsController, inboxTab, inboxController, logTab, logController, profileTab, profileController);
+        return Map.of(tasksTab, tasksController, hoursTab, hoursController, eventsTab, eventsController,
+                inboxTab, inboxController, logTab, logController, profileTab, profileController,
+                skillsTab, skillsController);
     }
 }
