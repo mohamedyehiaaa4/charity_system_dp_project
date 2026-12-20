@@ -11,6 +11,8 @@ import com.fooddonation.model.volunteer.Assignment;
 import com.fooddonation.model.volunteer.AssignmentStatus;
 import com.fooddonation.model.volunteer.TaskType;
 import com.fooddonation.model.volunteer.VolunteerHours;
+import com.fooddonation.model.volunteer.state.AssignmentState;
+import com.fooddonation.model.volunteer.state.AssignmentStates;
 import com.fooddonation.notification.NotificationService;
 import com.fooddonation.persistence.UserRepository;
 import com.fooddonation.persistence.VolunteerRepository;
@@ -146,11 +148,24 @@ public class VolunteerService {
     }
 
     public void startAssignment(User caller, long assignmentId) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        AssignmentState next = ownState(caller, assignmentId).start();
+        volunteers.updateAssignmentStatus(assignmentId, next.status());
     }
 
     public void completeAssignment(User caller, long assignmentId) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        AssignmentState next = ownState(caller, assignmentId).complete();
+        volunteers.updateAssignmentStatus(assignmentId, next.status());
+    }
+
+    private AssignmentState ownState(User caller, long assignmentId) {
+        requireRole(caller, Role.VOLUNTEER);
+        Assignment assignment = volunteers.findAssignment(assignmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Assignment not found"));
+        Volunteer owner = assignment.getVolunteer();
+        if (owner.getId() != caller.getId() || !owner.isActive()) {
+            throw new SecurityException("Only the assigned volunteer can update this task");
+        }
+        return AssignmentStates.forStatus(assignment.getStatus());
     }
 
     /** For the signed-in volunteer. */

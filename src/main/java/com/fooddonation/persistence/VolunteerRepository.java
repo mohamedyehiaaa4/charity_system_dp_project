@@ -134,7 +134,24 @@ public class VolunteerRepository {
     }
 
     public void updateAssignmentStatus(long assignmentId, AssignmentStatus status) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        AssignmentStatus expected = switch (status) {
+            case IN_PROGRESS -> AssignmentStatus.ASSIGNED;
+            case COMPLETE -> AssignmentStatus.IN_PROGRESS;
+            case ASSIGNED -> throw new IllegalArgumentException("Cannot reset an assignment");
+        };
+        String sql = "UPDATE assignments SET status = ? WHERE id = ? AND status = ?";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setString(1, status.name());
+                statement.setLong(2, assignmentId);
+                statement.setString(3, expected.name());
+                if (statement.executeUpdate() != 1) {
+                    throw new IllegalStateException("Task changed or no longer exists. Refresh your tasks.");
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not update task status", e);
+            }
+        }
     }
 
     public Optional<Assignment> findAssignment(long id) {
