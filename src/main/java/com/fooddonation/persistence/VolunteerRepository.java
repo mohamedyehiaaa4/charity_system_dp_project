@@ -12,6 +12,7 @@ import com.fooddonation.model.volunteer.VolunteerHours;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -205,10 +206,56 @@ public class VolunteerRepository {
     }
 
     public VolunteerHours saveHours(VolunteerHours hours) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        String sql = """
+                INSERT INTO volunteer_hours (volunteer_id, work_date, hours, description)
+                SELECT ?, ?, ?, ? WHERE
+                    (SELECT COALESCE(SUM(hours), 0) FROM volunteer_hours
+                     WHERE volunteer_id = ? AND work_date = ?) + ? <= 24
+                RETURNING id
+                """;
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setLong(1, hours.getVolunteerId());
+                statement.setString(2, hours.getWorkDate().toString());
+                statement.setDouble(3, hours.getHours());
+                statement.setString(4, hours.getDescription());
+                statement.setLong(5, hours.getVolunteerId());
+                statement.setString(6, hours.getWorkDate().toString());
+                statement.setDouble(7, hours.getHours());
+                try (ResultSet row = statement.executeQuery()) {
+                    if (!row.next()) {
+                        throw new IllegalArgumentException("The daily total cannot exceed 24 hours");
+                    }
+                    hours.setId(row.getLong("id"));
+                    return hours;
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not log volunteer hours", e);
+            }
+        }
     }
 
     public List<VolunteerHours> findHours(long volunteerId) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        String sql = "SELECT * FROM volunteer_hours WHERE volunteer_id = ? ORDER BY work_date DESC, id DESC";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setLong(1, volunteerId);
+                List<VolunteerHours> entries = new ArrayList<>();
+                try (ResultSet row = statement.executeQuery()) {
+                    while (row.next()) {
+                        VolunteerHours hours = new VolunteerHours();
+                        hours.setId(row.getLong("id"));
+                        hours.setVolunteerId(volunteerId);
+                        hours.setWorkDate(LocalDate.parse(row.getString("work_date")));
+                        hours.setHours(row.getDouble("hours"));
+                        hours.setDescription(row.getString("description"));
+                        entries.add(hours);
+                    }
+                }
+                return entries;
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not read volunteer hours", e);
+            }
+        }
     }
 }

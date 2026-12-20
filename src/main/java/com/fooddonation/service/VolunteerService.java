@@ -16,6 +16,7 @@ import com.fooddonation.model.volunteer.state.AssignmentStates;
 import com.fooddonation.notification.NotificationService;
 import com.fooddonation.persistence.UserRepository;
 import com.fooddonation.persistence.VolunteerRepository;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -180,11 +181,29 @@ public class VolunteerService {
     }
 
     public VolunteerHours logHours(User caller, LocalDate workDate, double hours, String description) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        Volunteer volunteer = getMyProfile(caller);
+        if (workDate == null || workDate.isAfter(LocalDate.now(clock))) {
+            throw new IllegalArgumentException("Select today or an earlier work date");
+        }
+        if (!Double.isFinite(hours) || hours <= 0 || hours > 24) {
+            throw new IllegalArgumentException("Hours must be greater than zero and no more than 24");
+        }
+        VolunteerHours entry = new VolunteerHours();
+        entry.setVolunteerId(volunteer.getId());
+        entry.setWorkDate(workDate);
+        entry.setHours(hours);
+        entry.setDescription(description == null ? "" : description.trim());
+        return volunteers.saveHours(entry);
+    }
+
+    public List<VolunteerHours> getMyHours(User caller) {
+        return volunteers.findHours(getMyProfile(caller).getId());
     }
 
     public double totalHours(long volunteerId) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return volunteers.findHours(volunteerId).stream()
+                .map(entry -> BigDecimal.valueOf(entry.getHours()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add).doubleValue();
     }
 
     /** VOL-3: uses VolunteerCertificateDocument. */
