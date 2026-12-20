@@ -3,6 +3,7 @@ package com.fooddonation.document;
 import com.fooddonation.model.user.Volunteer;
 
 import java.time.LocalDate;
+import java.util.stream.Collectors;
 
 /** VOL-3: a certificate for the hours a volunteer worked. (owner: Resha) */
 public class VolunteerCertificateDocument extends DocumentGenerator {
@@ -18,11 +19,23 @@ public class VolunteerCertificateDocument extends DocumentGenerator {
 
     @Override
     protected String title() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Resha)");
+        return "Certificate of volunteering";
     }
 
     @Override
     protected String body() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Resha)");
+        String text = "This certifies that " + volunteer.getName() + " has given "
+                + number(totalHours) + (totalHours == 1 ? " hour" : " hours")
+                + " of volunteer work to the Kheir food charity.";
+        if (!volunteer.getSkills().isEmpty()) {
+            text += "\nSkills: " + volunteer.getSkills().stream()
+                    .map(DocumentGenerator::label).collect(Collectors.joining(", "));
+        }
+        return text + "\nIssued on: " + issuedOn.format(DATE);
+    }
+
+    @Override
+    protected String footer() {
+        return "Thank you for your time and effort.\n\n______________________\nKheir coordinator";
     }
 }
