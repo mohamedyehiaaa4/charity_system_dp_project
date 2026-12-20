@@ -1,18 +1,17 @@
 package com.fooddonation.service.donationevent;
 
+import com.fooddonation.model.user.Volunteer;
 import com.fooddonation.notification.NotificationService;
-import com.fooddonation.notification.Recipient;
-
-import java.util.List;
+import com.fooddonation.persistence.VolunteerRepository;
 
 /** Tells every volunteer about a new donation, so someone can plan the pickup. */
 public class VolunteerNotificationObserver implements DonationObserver {
     private final NotificationService notifications;
-    private final List<Recipient> volunteers;
+    private final VolunteerRepository volunteers;
 
-    public VolunteerNotificationObserver(NotificationService notifications, List<Recipient> volunteers) {
+    public VolunteerNotificationObserver(NotificationService notifications, VolunteerRepository volunteers) {
         this.notifications = notifications;
-        this.volunteers = List.copyOf(volunteers);
+        this.volunteers = volunteers;
     }
 
     @Override
@@ -20,10 +19,14 @@ public class VolunteerNotificationObserver implements DonationObserver {
         if (event.getType() != DonationEventType.DONATION_SUBMITTED) {
             return;
         }
-        for (Recipient volunteer : volunteers) {
+        for (Volunteer volunteer : volunteers.findAllVolunteers()) {
+            if (!volunteer.isActive()) {
+                continue;
+            }
             // one failed send must not stop the other volunteers from hearing about the donation
             try {
-                notifications.notifyByPreference(volunteer, MessageTemplates.subject(event.getType()), event.getMessage());
+                notifications.notifyByPreference(volunteer.toRecipient(),
+                        MessageTemplates.subject(event.getType()), event.getMessage());
             } catch (RuntimeException e) {
                 System.err.println("Could not notify volunteer " + volunteer.getId() + ": " + e.getMessage());
             }

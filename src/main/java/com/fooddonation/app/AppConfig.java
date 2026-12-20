@@ -1,15 +1,10 @@
 package com.fooddonation.app;
 
-import com.fooddonation.notification.ChannelType;
-import com.fooddonation.notification.Recipient;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Properties;
 
 /** Settings read from app.properties. A missing setting fails at startup with a clear message. */
@@ -56,18 +51,6 @@ public class AppConfig {
 
     public String coordinatorEmail() {
         return get("coordinator.email");
-    }
-
-    /** Volunteers are listed as volunteer.1.name, volunteer.1.email, ... up to volunteers.count. */
-    public List<Recipient> volunteers() {
-        int count = Integer.parseInt(props.getProperty("volunteers.count", "0").trim());
-        List<Recipient> volunteers = new ArrayList<>();
-        for (int i = 1; i <= count; i++) {
-            String key = "volunteer." + i + ".";
-            volunteers.add(new Recipient("volunteer-" + i, get(key + "name"), get(key + "email"),
-                    get(key + "phone"), ChannelType.valueOf(get(key + "channel"))));
-        }
-        return volunteers;
     }
 
     private String get(String key) {
