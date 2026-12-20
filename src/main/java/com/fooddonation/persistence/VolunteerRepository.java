@@ -1,13 +1,18 @@
 package com.fooddonation.persistence;
 
+import com.fooddonation.app.AppContext;
+import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.user.Skill;
 import com.fooddonation.model.user.Volunteer;
 import com.fooddonation.model.volunteer.Assignment;
 import com.fooddonation.model.volunteer.AssignmentStatus;
+import com.fooddonation.model.volunteer.TaskType;
 import com.fooddonation.model.volunteer.VolunteerHours;
+
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -17,10 +22,16 @@ import java.util.stream.Collectors;
 public class VolunteerRepository {
     private final DatabaseConnection db;
     private final UserRepository users;
+    private final DonationRepository donations;
 
     public VolunteerRepository(DatabaseConnection db, UserRepository users) {
+        this(db, users, new DonationRepository(db, AppContext.createDonationFactory()));
+    }
+
+    public VolunteerRepository(DatabaseConnection db, UserRepository users, DonationRepository donations) {
         this.db = db;
         this.users = users;
+        this.donations = donations;
     }
 
     public List<Volunteer> findAllVolunteers() {
@@ -86,8 +97,40 @@ public class VolunteerRepository {
         }
     }
 
+    public Donation findDonationForAssignment(long id) {
+        return donations.findById(id).orElseThrow(() -> new IllegalArgumentException("Donation not found: " + id));
+    }
+
     public Assignment saveAssignment(Assignment assignment) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        // Check and insert in one statement so concurrent requests cannot both claim the same task.
+        String sql = """
+                INSERT INTO assignments (volunteer_id, donation_id, task, status, assigned_at)
+                SELECT ?, ?, ?, ?, ?
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM assignments WHERE donation_id = ? AND task = ? AND status <> ?
+                ) RETURNING id
+                """;
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setLong(1, assignment.getVolunteer().getId());
+                statement.setLong(2, assignment.getDonation().getId());
+                statement.setString(3, assignment.getTask().name());
+                statement.setString(4, assignment.getStatus().name());
+                statement.setString(5, assignment.getAssignedAt().toString());
+                statement.setLong(6, assignment.getDonation().getId());
+                statement.setString(7, assignment.getTask().name());
+                statement.setString(8, AssignmentStatus.COMPLETE.name());
+                try (ResultSet row = statement.executeQuery()) {
+                    if (!row.next()) {
+                        throw new IllegalStateException("This donation already has an active assignment for that task");
+                    }
+                    assignment.setId(row.getLong("id"));
+                    return assignment;
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not save assignment", e);
+            }
+        }
     }
 
     public void updateAssignmentStatus(long assignmentId, AssignmentStatus status) {
@@ -95,15 +138,53 @@ public class VolunteerRepository {
     }
 
     public Optional<Assignment> findAssignment(long id) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return readAssignments(" WHERE id = ?", id).stream().findFirst();
     }
 
     public List<Assignment> findAssignmentsByVolunteer(long volunteerId) {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return readAssignments(" WHERE volunteer_id = ?", volunteerId);
     }
 
     public List<Assignment> findAllAssignments() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Ezz)");
+        return readAssignments("", null);
+    }
+
+    private List<Assignment> readAssignments(String filter, Long id) {
+        String sql = "SELECT * FROM assignments" + filter + " ORDER BY assigned_at DESC, id DESC";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                if (id != null) {
+                    statement.setLong(1, id);
+                }
+                List<Assignment> result = new ArrayList<>();
+                try (ResultSet row = statement.executeQuery()) {
+                    while (row.next()) {
+                        Assignment assignment = new Assignment();
+                        assignment.setId(row.getLong("id"));
+                        assignment.setVolunteer(assignmentVolunteer(row.getLong("volunteer_id")));
+                        assignment.setDonation(findDonationForAssignment(row.getLong("donation_id")));
+                        assignment.setTask(TaskType.valueOf(row.getString("task")));
+                        assignment.setStatus(AssignmentStatus.valueOf(row.getString("status")));
+                        assignment.setAssignedAt(LocalDateTime.parse(row.getString("assigned_at")));
+                        result.add(assignment);
+                    }
+                }
+                return result;
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not read assignments", e);
+            }
+        }
+    }
+
+    // Changing a user's role must not make past assignments unreadable.
+    private Volunteer assignmentVolunteer(long id) {
+        return findVolunteer(id).orElseGet(() -> {
+            Volunteer former = new Volunteer();
+            former.setId(id);
+            former.setName(users.findById(id).orElseThrow().getName());
+            former.setActive(false);
+            return former;
+        });
     }
 
     public VolunteerHours saveHours(VolunteerHours hours) {
