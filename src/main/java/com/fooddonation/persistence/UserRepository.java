@@ -134,7 +134,7 @@ public class UserRepository {
         return user instanceof Donor donor ? donor.getDonorType().name() : null;
     }
 
-    private User toUser(ResultSet row) throws SQLException {
+    User toUser(ResultSet row) throws SQLException {
         User user = switch (Role.valueOf(row.getString("role"))) {
             case COORDINATOR -> new Coordinator();
             case ADMIN -> new Admin();
