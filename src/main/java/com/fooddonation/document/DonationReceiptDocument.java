@@ -12,11 +12,24 @@ public class DonationReceiptDocument extends DocumentGenerator {
 
     @Override
     protected String title() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Resha)");
+        return "Donation receipt " + receipt.getReceiptNumber();
     }
 
     @Override
     protected String body() {
-        throw new UnsupportedOperationException("TODO Phase 2 (Resha)");
+        String given = receipt.getAmount() != null
+                ? "Amount: " + receipt.getAmount().toPlainString()
+                : "Item: " + receipt.getItem();
+        return "Issued: " + receipt.getIssuedAt().format(DATE_TIME) + "\n"
+                + "Donor: " + person(receipt.getDonor()) + "\n"
+                + "Donation #" + receipt.getDonationId() + " on " + receipt.getDonatedAt().format(DATE)
+                + ": " + receipt.getDescription() + "\n"
+                + given + "\n"
+                + "Status: " + receipt.getStatus();
+    }
+
+    @Override
+    protected String footer() {
+        return "Thank you for your donation.";
     }
 }
