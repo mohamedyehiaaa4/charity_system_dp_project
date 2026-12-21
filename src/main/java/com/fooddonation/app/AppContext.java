@@ -126,7 +126,7 @@ public class AppContext implements AutoCloseable {
         donationOperations = new DonationServiceProxy(donationService);
         beneficiaries = new BeneficiaryService(new BeneficiaryRepository(db, donations), donations, clock);
         volunteers = new VolunteerService(volunteerRepository, users, notifications, clock);
-        events = new EventService(new EventRepository(db), clock);
+        events = new EventService(new EventRepository(db, users), clock);
         payments = new PaymentService(new PaymentRepository(db), Map.of(
                 PaymentMethod.ONLINE, new OnlinePaymentAdapter(new FakeBankApi()),
                 PaymentMethod.CHECK, new CheckPaymentAdapter(new CheckClearingService())), clock);
