@@ -248,7 +248,7 @@ The near-expiry warning is fired by a small \texttt{ExpiryScheduler} that runs t
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{04-observer.png}
+  \diagram[width=0.75\textwidth]{04-observer.pdf}
   \caption{Observer in our code}
 \end{figure}
 
@@ -271,7 +271,7 @@ This is also where the patterns connect: the observers decide who needs to hear 
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.65\textwidth]{05-strategy.png}
+  \diagram[width=0.65\textwidth]{05-strategy.pdf}
   \caption{Strategy in our code}
 \end{figure}
 
@@ -309,7 +309,7 @@ One class, \texttt{AppContext}, builds every object once when the app starts and
   \item The coordinator sees the new donation on the dashboard, approves it, and the whole thing repeats for the status change and the receipt.
 \end{enumerate}
 
-The whole-system class diagram is split into six pages, shown on the landscape pages that follow.
+The whole-system class diagram is split into eight pages, shown on the landscape pages that follow.
 
 \begin{landscape}
 \begin{figure}[p]
@@ -362,7 +362,25 @@ The whole-system class diagram is split into six pages, shown on the landscape p
   \begin{subfigure}{\linewidth}
     \centering
     \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9f.pdf}
-    \caption{Phase 2 modules (planned)}
+    \caption{Phase 2 modules}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9g.pdf}
+    \caption{Phase 2 patterns: Proxy, Facade, Adapter and Template Method}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9h.pdf}
+    \caption{Phase 2 patterns: Command and State}
   \end{subfigure}
   \caption{Whole-system class diagram (continued)}
 \end{figure}

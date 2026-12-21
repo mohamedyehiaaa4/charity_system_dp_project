@@ -486,7 +486,7 @@ Each lookup row has an \texttt{is\_system} flag; protected rows cannot be rename
 \end{tabularx}
 
 \subsection{Class Diagrams}
-One diagram per pattern follows, each with the pattern's roles mapped to our classes. The whole-system class diagram is split into six pages at the end of this section (Figure~\ref{fig:overview}). All diagrams use the same legend: a white box is a class that exists in the code, and a grey dashed box is planned for Phase 2.
+One diagram per pattern follows, each with the pattern's roles mapped to our classes. The whole-system class diagram is split into eight pages at the end of this section (Figure~\ref{fig:overview}). All diagrams use the same legend. Every class they show now exists in the code; the last two pages of the whole-system diagram bring the Phase 2 pattern classes together.
 
 \begin{figure}[H]
   \centering
@@ -514,7 +514,7 @@ One diagram per pattern follows, each with the pattern's roles mapped to our cla
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{04-observer.png}
+  \diagram[width=0.8\textwidth]{04-observer.pdf}
   \caption{Observer: donation events}
 \end{figure}
 
@@ -522,7 +522,7 @@ One diagram per pattern follows, each with the pattern's roles mapped to our cla
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{05-strategy.png}
+  \diagram[width=0.75\textwidth]{05-strategy.pdf}
   \caption{Strategy: notification channels}
 \end{figure}
 
@@ -643,7 +643,17 @@ Figure~\ref{fig:state} shows both uses of the pattern. \textbf{Roles.} State = \
 \end{figure}
 \begin{figure}[p]\ContinuedFloat
   \centering
-  \overviewpage{9f}{Phase 2 modules (planned)}
+  \overviewpage{9f}{Phase 2 modules}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \overviewpage{9g}{Phase 2 patterns: Proxy, Facade, Adapter and Template Method}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \overviewpage{9h}{Phase 2 patterns: Command and State}
   \caption{Whole-system class diagram (continued)}
 \end{figure}
 \end{landscape}
