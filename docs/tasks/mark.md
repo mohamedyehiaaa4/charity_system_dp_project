@@ -7,7 +7,7 @@ Diagrams (open in draw.io; export SVG/PDF for the SRS):
 | File | Shows |
 | --- | --- |
 | [05-strategy.drawio](../diagrams/05-strategy.drawio) | Figure 7 after the A4 refactor |
-| [facade.drawio](../diagrams/facade.drawio) | Phase 2 Facade: the two facades, their clients and the classes they call |
+| [16-facade.drawio](../diagrams/16-facade.drawio) | Phase 2 Facade: the two facades, their clients and the classes they call |
 | [events-module.drawio](../diagrams/events-module.drawio) | Events module (EVT-1..4): model, repository, service, facade, screens |
 
 
