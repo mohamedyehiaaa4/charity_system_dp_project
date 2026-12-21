@@ -5,19 +5,22 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 /** Concrete strategy: simulates an SMS by appending it to a log file. */
 public class SmsNotification implements NotificationStrategy {
     private final Path logFile;
+    private final Clock clock;
 
-    public SmsNotification(Path logFile) {
+    public SmsNotification(Path logFile, Clock clock) {
         this.logFile = logFile;
+        this.clock = clock;
     }
 
     @Override
     public synchronized void send(Recipient recipient, String subject, String message) {
-        String line = LocalDateTime.now() + " | to: " + recipient.getPhone()
+        String line = LocalDateTime.now(clock) + " | to: " + recipient.getPhone()
                 + " | subject: " + subject + " | " + message + System.lineSeparator();
         try {
             if (logFile.getParent() != null) {
