@@ -102,13 +102,13 @@ public class AppContext implements AutoCloseable {
         donations = new DonationRepository(db, factory);
         auth = new AuthService(users);
 
+        clock = Clock.system(config.timezone());
         inbox = new InAppInbox();
         notifications = new NotificationService(Map.of(
-                ChannelType.IN_APP, new InAppNotification(inbox),
-                ChannelType.EMAIL, new EmailNotification(config.emailLog()),
-                ChannelType.SMS, new SmsNotification(config.smsLog())));
+                ChannelType.IN_APP, new InAppNotification(inbox, clock),
+                ChannelType.EMAIL, new EmailNotification(config.emailLog(), clock),
+                ChannelType.SMS, new SmsNotification(config.smsLog(), clock)));
 
-        clock = Clock.system(config.timezone());
         donationService = new DonationService(factory, donations, lookups, users,
                 clock, config.expiryWarningWindow());
         receipts = new ReceiptService(donations, clock);
