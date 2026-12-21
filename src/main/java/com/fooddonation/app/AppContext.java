@@ -102,13 +102,13 @@ public class AppContext implements AutoCloseable {
         donations = new DonationRepository(db, factory);
         auth = new AuthService(users);
 
+        clock = Clock.system(config.timezone());
         inbox = new InAppInbox();
         notifications = new NotificationService(Map.of(
-                ChannelType.IN_APP, new InAppNotification(inbox),
-                ChannelType.EMAIL, new EmailNotification(config.emailLog()),
-                ChannelType.SMS, new SmsNotification(config.smsLog())));
+                ChannelType.IN_APP, new InAppNotification(inbox, clock),
+                ChannelType.EMAIL, new EmailNotification(config.emailLog(), clock),
+                ChannelType.SMS, new SmsNotification(config.smsLog(), clock)));
 
-        clock = Clock.system(config.timezone());
         donationService = new DonationService(factory, donations, lookups, users,
                 clock, config.expiryWarningWindow());
         receipts = new ReceiptService(donations, clock);
@@ -126,7 +126,7 @@ public class AppContext implements AutoCloseable {
         donationOperations = new DonationServiceProxy(donationService);
         beneficiaries = new BeneficiaryService(new BeneficiaryRepository(db, donations), donations, clock);
         volunteers = new VolunteerService(volunteerRepository, users, notifications, clock);
-        events = new EventService(new EventRepository(db), clock);
+        events = new EventService(new EventRepository(db, users), clock);
         payments = new PaymentService(new PaymentRepository(db), Map.of(
                 PaymentMethod.ONLINE, new OnlinePaymentAdapter(new FakeBankApi()),
                 PaymentMethod.CHECK, new CheckPaymentAdapter(new CheckClearingService())), clock);

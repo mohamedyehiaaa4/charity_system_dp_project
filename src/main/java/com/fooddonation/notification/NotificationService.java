@@ -8,7 +8,6 @@ import java.util.Map;
  */
 public class NotificationService {
     private final Map<ChannelType, NotificationStrategy> strategies;
-    private NotificationStrategy strategy;
 
     /**
      * @param strategies one strategy per channel
@@ -21,32 +20,16 @@ public class NotificationService {
         this.strategies = Map.copyOf(strategies);
     }
 
-    /** Changes the strategy used by {@link #notify}. */
-    public void setStrategy(NotificationStrategy strategy) {
-        this.strategy = strategy;
-    }
-
-    /**
-     * Sends using the current strategy.
-     *
-     * @throws IllegalStateException if no strategy has been set
-     */
-    public void notify(Recipient recipient, String subject, String message) {
-        if (strategy == null) {
-            throw new IllegalStateException("No notification strategy set");
-        }
-        strategy.send(recipient, subject, message);
-    }
-
-    /**
-     * Sends using the recipient's preferred channel. Falls back to {@code IN_APP} if the
-     * preference is missing or has no strategy. Does not change the current strategy.
-     */
+    /** Sends using the recipient's preferred channel. */
     public void notifyByPreference(Recipient recipient, String subject, String message) {
-        ChannelType channel = recipient.getPreferredChannel();
+        strategyFor(recipient.getPreferredChannel()).send(recipient, subject, message);
+    }
+
+    /** The strategy for the channel, or {@code IN_APP} if the channel is missing or has no strategy. */
+    private NotificationStrategy strategyFor(ChannelType channel) {
         if (channel == null || !strategies.containsKey(channel)) {
-            channel = ChannelType.IN_APP;
+            return strategies.get(ChannelType.IN_APP);
         }
-        strategies.get(channel).send(recipient, subject, message);
+        return strategies.get(channel);
     }
 }
