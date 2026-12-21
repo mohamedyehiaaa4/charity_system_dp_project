@@ -25,7 +25,7 @@ Each task says where the problem is. Tasks marked **[D]** are diagram tasks, **[
 
 - [ ] **[D] Add the classes that are missing.** The diagram doesn't show:
   - the MVC layer (a `controller` package with `Navigator`, `Session` and the screen controllers, and a `view` package)
-  - `AppContext`, `AppConfig` and `ControllerFactory`
+    - `AppContext`, `AppConfig` and `ControllerFactory`# we dont want these classes
   - the four concrete observers
   - the three concrete notification channels and `InAppInbox`
   - `DonationEvent` and `EventType`
@@ -41,17 +41,17 @@ Each task says where the problem is. Tasks marked **[D]** are diagram tasks, **[
 - [ ] **[D] Decorator (Figure 4).** The diagram has the four food donations extending `Donation` directly. In the code they extend `FoodDonation`, so add `FoodDonation` as an abstract component between them. `MoneyDonation` is drawn as a decoratable component, but `DonationFactory.applyAddOns` refuses add-ons for money. Add a note `{add-ons: food donations only}`. Also add a note saying `DonationDecorator` passes every getter and setter on to `wrapped`.
 - [ ] **[D] Factory (Figure 3).** Show the `switch` in `DonationFactory.buildDonation`. Write it as a note, or as `- creatorFor(type) : DonationCreator`. Replace the made-up stereotype «Client entry point» with «Client». Mark `DonationCreator.buildDonation` as `{final}`, and add a note that it calls `createDonation`. That is a Template Method, which we can point to in Phase 2.
 - [ ] **[D] Strategy (Figure 7).** Remove the pseudo-class "Observers (Client)" and put a real client there, `DonorNotificationObserver`. Update the `NotificationService` box after A4 changes it.
-- [ ] **[D] Singleton (Figure 5).** The code has a second, package-private constructor, `DatabaseConnection(String dbPath)`, which the diagram doesn't show. Remove it (A4); only the deleted tests used it.
+- [ ] **[D] Singleton (Figure 5).** The code has a second, package-private constructor, `DatabaseConnection(String dbPath)`, which the diagram doesn't show. Either show it with a note `«test only»` or remove it (A4).
 - [ ] **[D] Observer (Figure 6).** Update class and enum names after the A4 renames. Add the realization arrow from `DonationService` to `DonationSubject`, so it is clearly realization and not dependency.
 - [ ] **[D] MVC (Figure 8).** Fix the overlapping label. Add `Navigator`/`Session` and the `AppContext` link that shows where the controller gets its services.
 
 ### A4. Code changes that make the patterns cleaner to show and defend
 
-- [ ] **[C] Strategy: `NotificationService` has two separate ways to send.** The first is `setStrategy` + `notify`, which nothing in the app uses. The second is the `strategies` map + `notifyByPreference`, which the app uses. In the oral exam this looks like two half-patterns. Keep one: `notifyByPreference` picks the strategy from the map and delegates to it. Delete `setStrategy` and `notify`, or make `notify` the private step that does the delegating.
-- [ ] **[C] Factory: remove the `switch` so a new food type needs no edit to existing code (NFR-1).** Replace it with a `Map<DonationType, DonationCreator>` registry (`register(type, creator)`), filled in `AppContext`. Update Figure 3.
+- [ ] **[C] Strategy: `NotificationService` has two separate ways to send.** The first is `setStrategy` + `notify`, which only the tests use. The second is the `strategies` map + `notifyByPreference`, which the app uses. In the oral exam this looks like two half-patterns. Keep one: `notifyByPreference` picks the strategy from the map and delegates to it. Delete `setStrategy` and `notify`, or make `notify` the private step that does the delegating. Update the tests.
+- [ ] **[C] Factory: remove the `switch` so a new food type needs no edit to existing code (NFR-1).** Replace it with a `Map<DonationType, DonationCreator>` registry (`register(type, creator)`), filled in `AppContext`. Update the tests and Figure 3.
 - [ ] **[C] Observer: rename to avoid clashing with Phase 2.** Rename `service.donationevent.EventType` to `DonationEventType` (Phase 2 adds charity *events*). Rename `CoordinatorDashboardObserver` to `CoordinatorNotificationObserver`, because it sends messages and doesn't update a dashboard.
 - [ ] **[C] or [S] Observer: approval event.** SRS Table 2 and Section 7.2 list a "Donation approved" event, but the code has no `DONATION_APPROVED`. `ReceiptObserver` looks for `STATUS_CHANGED` with status Approved instead. Either add `DONATION_APPROVED`, which is cleaner for `ReceiptObserver` and works well with the State pattern in B1, or reword the SRS.
-- [ ] **[C] Singleton: the package-private `DatabaseConnection(String)` constructor makes a second instance possible.** Replace it with a static `useDatabase(path)` that must be called before the first `getInstance()`,. The constructor was only used by the deleted tests.
+- [ ] **[C] Singleton: the package-private `DatabaseConnection(String)` constructor makes a second instance possible.** Replace it with a static `useDatabase(path)` that must be called before the first `getInstance()`, and use that in `TestDatabase`.
 - [ ] **[C] The email, SMS and in-app logs use the computer's time zone (`LocalDateTime.now()`).** Use the `Clock` from `AppConfig` instead, as `DonationService` already does. This is still open from the old todo.
 - [ ] **[C] Add `.gitattributes` for consistent line endings.** Still open from the old todo.
 
@@ -72,18 +72,19 @@ Each task says where the problem is. Tasks marked **[D]** are diagram tasks, **[
 
 ## Part B: Phase 2 (10 marks for code + 10 per student in the oral exam)
 
-Iterator is crossed out of the course table, so we don't implement it. Every student is still asked about every pattern in the oral exam, so each pattern can have one owner, but everyone must be able to explain all of them.
+Every student is asked about **every** pattern in the oral exam, including Iterator, even though Iterator is crossed out of the code table. Each pattern can have one owner, but everyone must be able to explain all of them.
 
 ### B1. Patterns, placed where they fit this codebase
 
 | Pattern | Where | Tasks |
 | --- | --- | --- |
-| **State** | Donation lifecycle. `DonationService.changeStatus` currently compares `from`/`to` strings. | [ ] `DonationState` interface with `approve`, `reject`, `pickUp`, `deliver`. [ ] `SubmittedState`, `ApprovedState`, `RejectedState`, `PickedUpState`, `DeliveredState`; the final states throw on every action. [ ] `Donation` holds its state, restored from `status_id`. [ ] `DonationService` delegates. [ ] The coordinator screen enables buttons from `state.allowedActions()`. [ ] Second use: volunteer `Assignment` (Assigned → In progress → Complete). [ ] State diagram + class diagram. |
+| **State** | Donation lifecycle. `DonationService.changeStatus` currently compares `from`/`to` strings. | [ ] `DonationState` interface with `approve`, `reject`, `pickUp`, `deliver`. [ ] `SubmittedState`, `ApprovedState`, `RejectedState`, `PickedUpState`, `DeliveredState`; the final states throw on every action. [ ] `Donation` holds its state, restored from `status_id`. [ ] `DonationService` delegates. [ ] The coordinator screen enables buttons from `state.allowedActions()`. [ ] Optional second use: volunteer `Assignment` (Assigned → In progress → Complete). [ ] State diagram + class diagram. |
 | **Command** | Coordinator actions and lookup CRUD. | [ ] `Command` interface with `execute()` and `undo()`. [ ] `AddLookupCommand`, `RenameLookupCommand` and `DeleteLookupCommand`, with an **Undo** button on the Lookup tables screen. [ ] `ApproveCommand`, `RejectCommand`, `MarkPickedUpCommand` and `MarkDeliveredCommand`, run through a `CommandInvoker` that keeps a history/audit log, shown on an admin page. [ ] Diagram. |
 | **Adapter** | Payment (PAY-1). | [ ] `PaymentGateway` target interface (`pay(donation, details) : PaymentResult`). [ ] A simulated third-party `FakeBankApi` with a different API, for example `chargeCents(String token, long cents)`, plus `OnlinePaymentAdapter`. [ ] `CheckPaymentAdapter` around a `CheckClearingService`. [ ] Optional: an `SmsProviderAdapter` so `SmsNotification` calls a "vendor" API. [ ] Diagram. |
 | **Facade** | A single entry point for each module, used by the controllers. | [ ] `DonationFacade.donateMoney(caller, amount, method)`: creates the donation, then pays, then generates the receipt, then notifies. [ ] `EventFacade` / `VolunteerFacade` for the controllers. [ ] Controllers use the facades rather than several services from `AppContext`. [ ] Diagram. |
 | **Template Method** | Generated documents (receipts, tax summary, certificates, reports). | [ ] Abstract `DocumentGenerator` with a `final generate()` that calls `header()`, `body()`, `totals()` and `footer()`. [ ] `DonationReceiptGenerator`, `AnnualTaxSummaryGenerator`, `VolunteerCertificateGenerator` (VOL-3) and `ImpactReportGenerator` (BEN-4). [ ] Mention `DonationCreator.buildDonation` as a second example. [ ] Diagram. |
 | **Proxy** | Role checks. Today `requireCoordinator` is written into the services. | [ ] Pull out interfaces (`DonationOperations`, `UserAdministration`). [ ] `DonationServiceProxy` and `AdminServiceProxy` check the signed-in user's role and then call the real service. [ ] Remove the role checks from the real services. [ ] Optional: a caching proxy for `LookupRepository`. [ ] Diagram. |
+| **Iterator** | Coordinator lists (oral exam only). | [ ] `DonationCollection` with `priorityIterator()` and `statusIterator(status)`, implementing `Iterable`. Use it for the dashboard list and for event attendee lists. [ ] Diagram. |  # The iterator doesnt need to be applied
 
 ### B2. Core modules (Core module management)
 
@@ -103,7 +104,7 @@ Iterator is crossed out of the course table, so we don't implement it. Every stu
 
 ### B4. Whole system working
 
-- [ ] `mvn clean compile` passes and `mvn javafx:run` starts the app.
+- [ ] `mvn clean verify` passes, with tests for each new pattern and module.
 - [ ] End-to-end demo script covering every role: donor donates food and money and pays; coordinator approves (State + Command), assigns a volunteer, records a distribution and creates an event; volunteer logs hours and gets a certificate; admin deactivates a user.
 - [ ] Startup on a fresh database and on an existing Phase 1 database (migration).
 
