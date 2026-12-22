@@ -111,7 +111,8 @@ public class BeneficiariesController implements Refreshable {
     public void refresh() {
         Beneficiary selected = table.getSelectionModel().getSelectedItem();
         table.getItems().setAll(beneficiaries.getByPriority());
-        countLabel.setText(table.getItems().size() + " beneficiaries");
+        int n = table.getItems().size();
+        countLabel.setText(n + (n == 1 ? " beneficiary" : " beneficiaries"));
         loadDonations();
         if (selected != null) {
             select(selected.getId());
