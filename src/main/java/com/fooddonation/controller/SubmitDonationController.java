@@ -12,7 +12,6 @@ import com.fooddonation.model.lookup.LookupType;
 import com.fooddonation.model.lookup.StorageType;
 import com.fooddonation.model.payment.Payment;
 import com.fooddonation.model.payment.PaymentDetails;
-import com.fooddonation.service.DonationOperations;
 import com.fooddonation.service.LookupService;
 import com.fooddonation.view.Controls;
 import com.fooddonation.view.Formats;
@@ -59,7 +58,6 @@ public class SubmitDonationController implements Refreshable {
             AddOn.URGENT_PRIORITY, "Close to expiry, handle it first",
             AddOn.SPECIAL_PACKAGING, "Needs containers or labels");
 
-    private final DonationOperations donations;
     private final DonationFactory factory;
     private final LookupService lookups;
     private final DonationFacade donationFacade;
@@ -119,9 +117,8 @@ public class SubmitDonationController implements Refreshable {
     @FXML private Button submitButton;
     @FXML private Label message;
 
-    public SubmitDonationController(DonationOperations donations, DonationFactory factory, LookupService lookups,
+    public SubmitDonationController(DonationFactory factory, LookupService lookups,
                                     DonationFacade donationFacade, Session session) {
-        this.donations = donations;
         this.factory = factory;
         this.lookups = lookups;
         this.donationFacade = donationFacade;
@@ -272,7 +269,7 @@ public class SubmitDonationController implements Refreshable {
             return;
         }
         try {
-            Donation donation = donations.submitDonation(session.getUser(), readForm(), selectedAddOns());
+            Donation donation = donationFacade.donateFood(session.getUser(), readForm(), selectedAddOns());
             Controls.ok(message, "Donation #" + donation.getId() + " submitted.");
             clearForm();
             showChoice();

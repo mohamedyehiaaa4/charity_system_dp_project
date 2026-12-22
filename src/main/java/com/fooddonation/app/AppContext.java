@@ -176,10 +176,6 @@ public class AppContext implements AutoCloseable {
         return factory;
     }
 
-    public DonationService getDonationService() {
-        return donationService;
-    }
-
     public ReceiptService getReceipts() {
         return receipts;
     }
