@@ -1,5 +1,6 @@
 package com.fooddonation.controller;
 
+import com.fooddonation.document.DonationReceiptDocument;
 import com.fooddonation.command.ApproveDonationCommand;
 import com.fooddonation.command.Command;
 import com.fooddonation.command.CommandInvoker;
@@ -197,7 +198,7 @@ public class ReviewDonationsController implements Refreshable {
         try {
             long id = selectedId();
             Controls.showDocument(table, "Receipt for donation #" + id,
-                    receipts.getReceipt(session.getUser(), id).toText());
+                    new DonationReceiptDocument(receipts.getReceipt(session.getUser(), id)).generate());
             Controls.clear(message);
         } catch (IllegalStateException | IllegalArgumentException e) {
             Controls.error(message, e);

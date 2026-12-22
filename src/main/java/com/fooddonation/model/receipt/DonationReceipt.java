@@ -5,16 +5,12 @@ import com.fooddonation.model.user.Donor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Receipt for one accepted donation (DON-10). It is built from the saved donation whenever it is
  * asked for, so it is never stored. Getters only (it is immutable).
  */
 public class DonationReceipt {
-    static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
     private final String receiptNumber;
     private final long donationId;
     private final Donor donor;
@@ -43,34 +39,6 @@ public class DonationReceipt {
         this.amount = amount;
         this.donatedAt = donatedAt;
         this.issuedAt = issuedAt;
-    }
-
-    /** The receipt as plain text, ready to show on screen or send as a message. */
-    public String toText() {
-        StringBuilder text = new StringBuilder();
-        text.append("Donation receipt ").append(receiptNumber).append('\n');
-        text.append("Issued: ").append(issuedAt.format(DATE_TIME)).append('\n');
-        text.append("Donor: ").append(donorLine(donor)).append('\n');
-        text.append("Donation #").append(donationId).append(" on ").append(donatedAt.format(DATE))
-                .append(": ").append(description).append('\n');
-        if (amount != null) {
-            text.append("Amount: ").append(amount.toPlainString()).append('\n');
-        } else {
-            text.append("Item: ").append(item).append('\n');
-        }
-        text.append("Status: ").append(status);
-        return text.toString();
-    }
-
-    static String donorLine(Donor donor) {
-        StringBuilder line = new StringBuilder(donor.getName());
-        if (donor.getEmail() != null) {
-            line.append(" (").append(donor.getEmail()).append(')');
-        }
-        if (donor.getDonorType() != null) {
-            line.append(", ").append(donor.getDonorType().name().toLowerCase());
-        }
-        return line.toString();
     }
 
     public String getReceiptNumber() {

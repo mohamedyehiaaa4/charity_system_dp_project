@@ -1,5 +1,7 @@
 package com.fooddonation.controller;
 
+import com.fooddonation.document.AnnualTaxSummaryDocument;
+import com.fooddonation.document.DonationReceiptDocument;
 import com.fooddonation.model.donation.Donation;
 import com.fooddonation.model.donation.FoodDonation;
 import com.fooddonation.model.donation.MoneyDonation;
@@ -150,7 +152,7 @@ public class MyDonationsController implements Refreshable {
     private void showReceipt(Donation donation) {
         try {
             Controls.showDocument(list, "Receipt for donation #" + donation.getId(),
-                    receipts.getReceipt(session.getUser(), donation.getId()).toText());
+                    new DonationReceiptDocument(receipts.getReceipt(session.getUser(), donation.getId())).generate());
             Controls.clear(message);
         } catch (IllegalStateException | IllegalArgumentException | SecurityException e) {
             Controls.error(message, e);
@@ -161,8 +163,8 @@ public class MyDonationsController implements Refreshable {
     private void showAnnualSummary() {
         try {
             int year = yearSpinner.getValue();
-            Controls.showDocument(list, "Donation summary " + year, receipts.getAnnualSummary(session.getUser(),
-                    session.getUser().getId(), year).toText());
+            Controls.showDocument(list, "Donation summary " + year, new AnnualTaxSummaryDocument(
+                    receipts.getAnnualSummary(session.getUser(), session.getUser().getId(), year)).generate());
             Controls.clear(message);
         } catch (IllegalStateException | SecurityException e) {
             Controls.error(message, e);
