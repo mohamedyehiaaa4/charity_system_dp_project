@@ -7,16 +7,10 @@ import com.fooddonation.model.user.User;
 import com.fooddonation.persistence.UserRepository;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /** ADM-1 (owner: Jana). The real subject behind AdminServiceProxy; it doesn't check roles itself. */
 public class UserAdminService implements UserAdministration {
-    /** name@domain.tld, already in lower case. */
-    private static final String EMAIL = "[a-z0-9_%+-]+(\\.[a-z0-9_%+-]+)*@([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}";
-    /** Egyptian mobile number: 010, 011, 012 or 015, then 8 digits. */
-    private static final String PHONE = "01[0125][0-9]{8}";
-
     private final UserRepository users;
 
     public UserAdminService(UserRepository users) {
@@ -33,16 +27,16 @@ public class UserAdminService implements UserAdministration {
         if (user == null || user.getRole() == null) {
             throw new IllegalArgumentException("User and role are required");
         }
-        String email = cleanEmail(user.getEmail());
+        String email = ContactRules.email(user.getEmail());
         if (users.findByEmail(email).isPresent()) {
             throw new IllegalArgumentException("Email is already registered: " + email);
         }
 
         check(user);
-        user.setName(user.getName().trim());
+        user.setName(ContactRules.text(user.getName(), "Name"));
         user.setEmail(email);
-        user.setPhone(cleanPhone(user.getPhone()));
-        user.setAddress(user.getAddress().trim());
+        user.setPhone(ContactRules.phone(user.getPhone()));
+        user.setAddress(ContactRules.text(user.getAddress(), "Address"));
         user.setActive(true);
         return users.save(user);
     }
@@ -50,17 +44,17 @@ public class UserAdminService implements UserAdministration {
     @Override
     public void updateUser(User caller, User user) {
         User stored = find(user.getId());
-        String email = cleanEmail(user.getEmail());
+        String email = ContactRules.email(user.getEmail());
         Optional<User> owner = users.findByEmail(email);
         if (owner.isPresent() && owner.get().getId() != user.getId()) {
             throw new IllegalArgumentException("Email is already registered: " + email);
         }
 
         check(user);
-        user.setName(user.getName().trim());
+        user.setName(ContactRules.text(user.getName(), "Name"));
         user.setEmail(email);
-        user.setPhone(cleanPhone(user.getPhone()));
-        user.setAddress(user.getAddress().trim());
+        user.setPhone(ContactRules.phone(user.getPhone()));
+        user.setAddress(ContactRules.text(user.getAddress(), "Address"));
         user.setRole(stored.getRole());
         user.setActive(stored.isActive());
         users.update(user);
@@ -96,9 +90,9 @@ public class UserAdminService implements UserAdministration {
     }
 
     private void check(User user) {
-        requireText(user.getName(), "Name");
-        cleanPhone(user.getPhone());
-        requireText(user.getAddress(), "Address");
+        ContactRules.text(user.getName(), "Name");
+        ContactRules.phone(user.getPhone());
+        ContactRules.text(user.getAddress(), "Address");
         if (user.getPreferredChannel() == null) {
             throw new IllegalArgumentException("Notification channel is required");
         }
@@ -107,30 +101,5 @@ public class UserAdminService implements UserAdministration {
                 throw new IllegalArgumentException("Donor type is required");
             }
         }
-    }
-
-    private void requireText(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(fieldName + " is required");
-        }
-    }
-
-    private String cleanEmail(String email) {
-        requireText(email, "Email");
-        String clean = email.trim().toLowerCase(Locale.ROOT);
-        if (!clean.matches(EMAIL)) {
-            throw new IllegalArgumentException("Email must look like name@example.com");
-        }
-        return clean;
-    }
-
-    /** Every user needs a phone. Saved as 01xxxxxxxxx: no spaces or dashes, and +20 or 0020 becomes 0. */
-    private String cleanPhone(String phone) {
-        requireText(phone, "Phone");
-        String clean = phone.replaceAll("[\\s-]", "").replaceFirst("^(\\+20|0020)", "0");
-        if (!clean.matches(PHONE)) {
-            throw new IllegalArgumentException("Phone must look like 01012345678 or +201012345678");
-        }
-        return clean;
     }
 }

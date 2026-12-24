@@ -46,4 +46,9 @@ public class LoginController {
     private void register() {
         navigator.show(View.REGISTER);
     }
+
+    @FXML
+    private void registerVolunteer() {
+        navigator.show(View.REGISTER_VOLUNTEER);
+    }
 }

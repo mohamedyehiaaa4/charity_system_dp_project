@@ -27,6 +27,7 @@
             <Button text="Sign in" defaultButton="true" maxWidth="Infinity" onAction="#signIn" styleClass="primary"/>
             <Label text="New here?" styleClass="muted" maxWidth="Infinity" alignment="CENTER"/>
             <Button text="Register as a donor" maxWidth="Infinity" onAction="#register"/>
+            <Button text="Register as a volunteer" maxWidth="Infinity" onAction="#registerVolunteer"/>
             <Label fx:id="message" wrapText="true" styleClass="message"/>
         </VBox>
     </StackPane>

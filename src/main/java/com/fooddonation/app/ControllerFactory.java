@@ -24,6 +24,7 @@ import com.fooddonation.controller.UserManagementController;
 import com.fooddonation.controller.VolunteerAssignmentsController;
 import com.fooddonation.controller.VolunteerHoursController;
 import com.fooddonation.controller.VolunteerPanelController;
+import com.fooddonation.controller.VolunteerRegisterController;
 import com.fooddonation.controller.VolunteerSkillsController;
 import javafx.util.Callback;
 
@@ -41,6 +42,8 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
     public ControllerFactory(AppContext app, AppConfig config, Session session, Navigator navigator) {
         controllers.put(LoginController.class, () -> new LoginController(app.getAuth(), session, navigator));
         controllers.put(RegisterController.class, () -> new RegisterController(app.getAuth(), session, navigator));
+        controllers.put(VolunteerRegisterController.class,
+                () -> new VolunteerRegisterController(app.getAuth(), session, navigator));
 
         controllers.put(DonorPanelController.class, () -> new DonorPanelController(session, navigator));
         controllers.put(SubmitDonationController.class,
