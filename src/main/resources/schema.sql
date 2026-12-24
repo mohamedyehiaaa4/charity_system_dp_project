@@ -142,3 +142,16 @@ CREATE TABLE IF NOT EXISTS command_log (
     description TEXT NOT NULL,
     executed_at TEXT NOT NULL
 );
+
+-- Notifications sent through the in-app channel.
+CREATE TABLE IF NOT EXISTS inbox_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    sent_at TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1))
+);
+
+CREATE INDEX IF NOT EXISTS inbox_messages_by_recipient
+    ON inbox_messages (recipient_id, id);
