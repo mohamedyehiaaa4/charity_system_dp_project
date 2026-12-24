@@ -35,9 +35,9 @@
         <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/></columnResizePolicy>
         <placeholder><Label text="No payments yet." styleClass="muted"/></placeholder>
         <columns>
+            <TableColumn fx:id="methodColumn" text="Method" prefWidth="90"/>
             <TableColumn fx:id="idColumn" text="#" prefWidth="50"/>
             <TableColumn fx:id="donationColumn" text="Donation" prefWidth="90"/>
-            <TableColumn fx:id="methodColumn" text="Method" prefWidth="90"/>
             <TableColumn fx:id="amountColumn" text="Amount" prefWidth="100"/>
             <TableColumn fx:id="referenceColumn" text="Reference" prefWidth="150"/>
             <TableColumn fx:id="dateColumn" text="Date" prefWidth="140"/>

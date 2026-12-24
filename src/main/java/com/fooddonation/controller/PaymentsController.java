@@ -41,7 +41,7 @@ public class PaymentsController implements Refreshable {
     private void initialize() {
         Controls.column(idColumn, p -> String.valueOf(p.getId()));
         Controls.column(donationColumn, p -> "#" + p.getDonationId());
-        Controls.column(methodColumn, p -> Formats.label(p.getMethod()));
+        Controls.column(methodColumn, p -> p.getMethod().getLabel());
         Controls.column(amountColumn, p -> p.getAmount().toPlainString());
         Controls.column(referenceColumn, p -> p.getReference() == null ? "—" : p.getReference());
         Controls.column(dateColumn, p -> Formats.dateTime(p.getPaidAt()));

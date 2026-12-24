@@ -28,4 +28,14 @@ public class ImpactReportDocument extends DocumentGenerator {
         }
         return text.toString();
     }
+
+    @Override
+    protected String footer() {
+        return "";
+    }
+
+    @Override
+    protected boolean shouldAddFooter() {
+        return false;
+    }
 }

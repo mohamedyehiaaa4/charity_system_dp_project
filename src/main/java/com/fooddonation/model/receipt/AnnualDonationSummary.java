@@ -35,27 +35,6 @@ public class AnnualDonationSummary {
         return receipts.stream().filter(receipt -> receipt.getAmount() == null).count();
     }
 
-    /** The summary as plain text, one line per receipt. */
-    public String toText() {
-        StringBuilder text = new StringBuilder();
-        text.append("Annual donation summary ").append(year).append(" (for tax purposes)").append('\n');
-        text.append("Donor: ").append(DonationReceipt.donorLine(donor)).append('\n');
-        text.append("Issued: ").append(issuedAt.format(DonationReceipt.DATE_TIME)).append('\n');
-        text.append("Accepted donations: ").append(receipts.size()).append('\n');
-        text.append("Total money donated: ").append(getTotalMoney().toPlainString()).append('\n');
-        text.append("Food donations (in kind, no money value): ").append(getFoodDonationCount()).append('\n');
-        for (DonationReceipt receipt : receipts) {
-            text.append("  ").append(receipt.getReceiptNumber())
-                    .append("  ").append(receipt.getDonatedAt().format(DonationReceipt.DATE))
-                    .append("  ").append(receipt.getDescription())
-                    .append("  ").append(receipt.getAmount() != null
-                            ? receipt.getAmount().toPlainString() : receipt.getItem())
-                    .append('\n');
-        }
-        text.append("Rejected donations and donations still waiting for review are not included.");
-        return text.toString();
-    }
-
     public Donor getDonor() {
         return donor;
     }

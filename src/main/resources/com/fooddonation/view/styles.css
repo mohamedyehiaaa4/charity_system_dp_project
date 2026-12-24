@@ -675,3 +675,57 @@
     -fx-border-color: -danger;
     -fx-font-weight: normal;
 }
+
+/* Food and money switch on My Donations. */
+.donation-tabs {
+    -fx-tab-min-width: 112px;
+    -fx-tab-min-height: 30px;
+    -fx-open-tab-animation: NONE;
+    -fx-close-tab-animation: NONE;
+}
+
+.donation-tabs > .tab-header-area {
+    -fx-padding: 0 0 14px 0;
+}
+
+.donation-tabs > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.donation-tabs > .tab-header-area > .headers-region {
+    -fx-background-color: -accent-soft;
+    -fx-background-insets: -3px;
+    -fx-background-radius: 12px;
+}
+
+.donation-tabs > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-background-insets: 1px 2px;
+    -fx-background-radius: 9px;
+    -fx-padding: 3px 14px;
+    -fx-cursor: hand;
+}
+
+.donation-tabs > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: -accent-dark;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.donation-tabs > .tab-header-area > .headers-region > .tab:hover {
+    -fx-background-color: #d2e6df;
+}
+
+.donation-tabs > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: -accent-dark;
+}
+
+.donation-tabs > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: white;
+}
+
+.donation-tabs:focused > .tab-header-area > .headers-region > .tab:selected .focus-indicator {
+    -fx-border-color: white;
+    -fx-border-radius: 7px;
+    -fx-border-insets: 4px 5px;
+}

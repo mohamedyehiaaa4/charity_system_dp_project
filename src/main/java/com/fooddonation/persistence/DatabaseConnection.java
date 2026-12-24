@@ -82,7 +82,7 @@ public class DatabaseConnection {
         try (Statement st = getConnection().createStatement()) {
             // donations first, because it points to the other tables
             // children before parents, because foreign keys are on
-            for (String table : List.of("command_log", "payments", "event_registrations", "charity_events",
+            for (String table : List.of("inbox_messages", "command_log", "payments", "event_registrations", "charity_events",
                     "distributions", "beneficiaries", "volunteer_hours", "assignments", "volunteer_profiles")) {
                 st.execute("DROP TABLE IF EXISTS " + table);
             }

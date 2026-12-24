@@ -103,7 +103,7 @@ public class AppContext implements AutoCloseable {
         auth = new AuthService(users);
 
         clock = Clock.system(config.timezone());
-        inbox = new InAppInbox();
+        inbox = new InAppInbox(db);
         notifications = new NotificationService(Map.of(
                 ChannelType.IN_APP, new InAppNotification(inbox, clock),
                 ChannelType.EMAIL, new EmailNotification(config.emailLog(), clock),
@@ -174,10 +174,6 @@ public class AppContext implements AutoCloseable {
 
     public DonationFactory getFactory() {
         return factory;
-    }
-
-    public DonationService getDonationService() {
-        return donationService;
     }
 
     public ReceiptService getReceipts() {

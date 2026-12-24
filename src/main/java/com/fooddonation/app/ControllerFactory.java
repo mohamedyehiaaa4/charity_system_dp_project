@@ -44,10 +44,10 @@ public class ControllerFactory implements Callback<Class<?>, Object> {
 
         controllers.put(DonorPanelController.class, () -> new DonorPanelController(session, navigator));
         controllers.put(SubmitDonationController.class,
-                () -> new SubmitDonationController(app.getDonationOperations(), app.getFactory(),
+                () -> new SubmitDonationController(app.getFactory(),
                         app.getLookupService(), app.getDonationFacade(), session));
         controllers.put(MyDonationsController.class,
-                () -> new MyDonationsController(app.getDonationOperations(), app.getReceipts(), session));
+                () -> new MyDonationsController(app.getDonationOperations(), app.getReceipts(), app.getPayments(), session));
         controllers.put(ProfileController.class, () -> new ProfileController(app.getAuth(), session));
         controllers.put(InboxController.class, () -> new InboxController(app.getInbox(), session));
 

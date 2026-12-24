@@ -12,6 +12,7 @@ import com.fooddonation.persistence.PaymentRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -31,7 +32,7 @@ public class PaymentService {
     }
 
     /** Records the payment whether it succeeds or not. */
-    public Payment pay(User caller, MoneyDonation donation, PaymentDetails details) {
+    public synchronized Payment pay(User caller, MoneyDonation donation, PaymentDetails details) {
         // 1. check the input
         if (donation == null) {
             throw new IllegalArgumentException("Donation is required");
@@ -46,6 +47,10 @@ public class PaymentService {
         // 2. only the donor who made the donation can pay for it
         if (caller == null || donation.getDonor() == null || caller.getId() != donation.getDonor().getId()) {
             throw new SecurityException("You can only pay for your own donations");
+        }
+
+        if (payments.findByDonation(donation.getId()).stream().anyMatch(Payment::isSuccessful)) {
+            throw new IllegalStateException("This donation has already been paid");
         }
 
         // 3. pick the adapter for the chosen method (online or check)
@@ -69,6 +74,24 @@ public class PaymentService {
 
         // 6. save it, successful or not
         return payments.save(payment);
+    }
+
+    /** The successful method, or the most recent attempted method, for each of the donor's donations. */
+    public Map<Long, PaymentMethod> getMyPaymentMethods(User caller) {
+        if (caller == null || !caller.isActive() || caller.getRole() != Role.DONOR) {
+            throw new SecurityException("Only donors can see their payment methods");
+        }
+        List<Payment> attempts = payments.findByDonor(caller.getId());
+        Map<Long, PaymentMethod> methods = new HashMap<>();
+        for (Payment attempt : attempts) {
+            methods.put(attempt.getDonationId(), attempt.getMethod());
+        }
+        for (Payment attempt : attempts) {
+            if (attempt.isSuccessful()) {
+                methods.put(attempt.getDonationId(), attempt.getMethod());
+            }
+        }
+        return methods;
     }
 
     public List<Payment> getPayments(User caller, long donationId) {

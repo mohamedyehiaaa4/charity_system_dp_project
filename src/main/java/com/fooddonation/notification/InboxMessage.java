@@ -3,6 +3,7 @@ package com.fooddonation.notification;
 import java.time.LocalDateTime;
 
 public class InboxMessage {
+    private long id;
     private String recipientId;
     private String subject;
     private String message;
@@ -17,6 +18,14 @@ public class InboxMessage {
         this.subject = subject;
         this.message = message;
         this.sentAt = sentAt;
+    }
+
+    long getId() {
+        return id;
+    }
+
+    void setId(long id) {
+        this.id = id;
     }
 
     public String getRecipientId() {

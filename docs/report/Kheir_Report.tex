@@ -1,4 +1,4 @@
-% Phase 1 project report for Kheir, the Food Donation Management System.
+% Project report (Phases 1 and 2) for Kheir, the Food Donation Management System.
 % Compile with pdflatex from this folder (run twice for the table of contents):
 %   pdflatex Kheir_Report.tex
 % The class diagrams are read from ../diagrams.
@@ -25,7 +25,7 @@
 \graphicspath{{../diagrams/}}
 
 \newcommand{\systemname}{Kheir}
-\newcommand{\docdate}{3 November 2026}
+\newcommand{\docdate}{24 December 2026}
 
 % \diagram[options]{file}: a class diagram exported from draw.io into ../diagrams.
 % Until the file is exported, a framed placeholder is shown so the document still compiles.
@@ -43,7 +43,7 @@
 \setlength{\headheight}{14pt}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\systemname{} -- Phase 1 Report}
+\fancyhead[L]{\systemname{} -- Project Report}
 \fancyhead[R]{CSE336}
 \fancyfoot[C]{\thepage}
 
@@ -76,7 +76,7 @@
   \vspace*{1.5cm}
   {\Large CSE336 -- Software Design Patterns\par}
   \vspace{0.4cm}
-  {\large Major Assessment Task -- Phase 1\par}
+  {\large Major Assessment Task -- Phases 1 and 2\par}
   \vspace{2cm}
   {\Huge\bfseries \systemname\par}
   \vspace{0.4cm}
@@ -110,15 +110,15 @@
 % ================================================================ 1
 \section{What We Built}
 
-For this project we built \systemname, a desktop app for a food charity. Donors sign up, give food or money, and follow their donation until it is delivered. A coordinator from the charity reviews every donation, approves or rejects it, and tracks it through pickup and delivery. Everyone involved gets notified along the way, by in-app message, email or SMS, depending on what they picked.
+For this project we built \systemname, a desktop app for a food charity. Donors sign up, give food or money, and follow their donation until it is delivered. A coordinator from the charity reviews every donation, approves or rejects it, sends volunteers to pick it up and deliver it, and gives the food out to the people and shelters the charity supports. The charity also runs events, and an admin manages the accounts. Everyone involved gets notified along the way, by in-app message, email or SMS, depending on what they picked.
 
-The app is written in Java 17, with a JavaFX interface and a SQLite database. Email and SMS are not really sent; they are written to log files so we can see them without needing a real provider.
+The app is written in Java 17, with a JavaFX interface and a SQLite database. Email and SMS are not really sent; they are written to log files so we can see them without needing a real provider. Card and check payments go to two small stand-in services instead of a real bank, for the same reason.
 
-The full system has more modules (beneficiaries, volunteers, events, payment and admin), and all of them are in our requirements document. For Phase 1 we focused on one module, \textbf{Donation Management}, and built it properly with the five Phase 1 patterns plus MVC. The rest comes in Phase 2.
+We built it in two phases. In Phase 1 we focused on one module, \textbf{Donation Management}, and built it properly with the five Phase 1 patterns plus MVC. In Phase 2 we added the other modules (beneficiaries, volunteers, events, payment and admin) and six more patterns: Proxy, State, Template Method, Command, Adapter and Facade. Every requirement in our SRS is now implemented.
 
-What works in Phase 1:
+What Phase 1 delivered:
 \begin{itemize}[nosep]
-  \item Donor registration and sign-in by email.
+  \item Donor registration and sign-in.
   \item Four kinds of food donation (cooked meal, packaged, fresh produce, refrigerated / frozen) and money donations.
   \item Optional extras on a food donation (home pickup, refrigerated transport, urgent priority, special packaging) that raise its priority.
   \item The full donation lifecycle: Submitted, then Approved or Rejected, then Picked up, then Delivered.
@@ -128,10 +128,21 @@ What works in Phase 1:
   \item Add, edit and delete screens for the food category and storage type lookup tables.
 \end{itemize}
 
-% ================================================================ 2
-\section{How We Chose the Patterns}
+What Phase 2 added:
+\begin{itemize}[nosep]
+  \item \textbf{Beneficiaries:} individuals, families and institutions with a priority level; giving out delivered food; each beneficiary's history; an impact report for any period.
+  \item \textbf{Volunteers:} volunteer accounts with skills and availability; the coordinator assigns pickups and deliveries and the app suggests the volunteers who fit; volunteers start and finish their tasks, log hours and get a certificate.
+  \item \textbf{Events:} the coordinator creates, edits and cancels events and sends reminders; donors and volunteers register and get a ticket number; attendance is tracked.
+  \item \textbf{Payment:} money donations are paid by card or by check, and the coordinator sees every payment, declined ones included.
+  \item \textbf{Admin:} user and role management, deactivating accounts, and an audit log of everything the coordinator does.
+  \item \textbf{Passwords:} sign-in now needs a password, stored as a salted hash, and every user can change theirs.
+  \item \textbf{Undo} for changes to the lookup tables.
+\end{itemize}
 
-The course told us which patterns Phase 1 had to use. The real question was \emph{where} each one fits. We didn't want to force a pattern into a place where it doesn't belong just to tick a box, so for each one we looked for a problem in our system that the pattern actually solves. This section goes through each one: the problem, why the pattern fits it, and how we built it.
+% ================================================================ 2
+\section{Phase 1 Patterns}
+
+The course told us which patterns each phase had to use. The real question was \emph{where} each one fits. We didn't want to force a pattern into a place where it doesn't belong just to tick a box, so for each one we looked for a problem in our system that the pattern actually solves. This section and the next go through each one: the problem, why the pattern fits it, and how we built it.
 
 % ---------------------------------------------------------------- Factory
 \subsection{Factory Method: creating donations}
@@ -223,9 +234,9 @@ There were two details we had to agree on. First, the wrapping \textbf{order} is
 \textbf{Why Observer.} \texttt{DonationService} is the subject. It just announces ``this happened'' as a \texttt{DonationEvent}, and the observers decide for themselves whether they care:
 
 \begin{itemize}[nosep]
-  \item \texttt{CoordinatorDashboardObserver}: new donations and near-expiry warnings.
-  \item \texttt{VolunteerNotificationObserver}: new donations, so a volunteer can plan a pickup.
-  \item \texttt{DonorNotificationObserver}: status changes and rejections.
+  \item \texttt{CoordinatorNotificationObserver}: new donations and near-expiry warnings.
+  \item \texttt{VolunteerNotificationObserver}: new donations, so a volunteer can plan a pickup. Since Phase 2 it looks up the active volunteers in the database each time.
+  \item \texttt{DonorNotificationObserver}: approvals, status changes and rejections.
   \item \texttt{ReceiptObserver}: sends the receipt when a donation is approved. This one was added later, and we didn't have to change \texttt{DonationService} at all to add it, which was a nice proof that the pattern was doing its job.
 \end{itemize}
 
@@ -248,7 +259,7 @@ The near-expiry warning is fired by a small \texttt{ExpiryScheduler} that runs t
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{04-observer.png}
+  \diagram[width=0.75\textwidth]{04-observer.pdf}
   \caption{Observer in our code}
 \end{figure}
 
@@ -271,7 +282,7 @@ This is also where the patterns connect: the observers decide who needs to hear 
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.65\textwidth]{05-strategy.png}
+  \diagram[width=0.65\textwidth]{05-strategy.pdf}
   \caption{Strategy in our code}
 \end{figure}
 
@@ -296,20 +307,192 @@ This is also where the patterns connect: the observers decide who needs to hear 
 \end{figure}
 
 % ================================================================ 3
+\section{Phase 2 Patterns}
+
+In Phase 2 we kept the same rule: each pattern had to fix a real problem we had, not just appear somewhere. Each person owned one pattern, and most of them grew out of something that was awkward in Phase 1 or that the new modules needed.
+
+% ---------------------------------------------------------------- Proxy
+\subsection{Proxy: who is allowed to do what}
+
+\textbf{The problem.} In Phase 1 the role checks lived inside \texttt{DonationService}: a private \texttt{requireCoordinator} method sat between the business logic. With an admin, volunteers and passwords coming, every service would have needed the same kind of checks mixed into its code, and it would have been easy to forget one.
+
+\textbf{Why Proxy.} A protection proxy stands in front of the real object, has the same interface, and decides whether a call may go through. We gave the donation service an interface, \texttt{DonationOperations}, and the admin service one too, \texttt{UserAdministration}. \texttt{DonationServiceProxy} and \texttt{AdminServiceProxy} implement them, check the caller, and pass the call on:
+
+\begin{lstlisting}
+public void approve(User caller, long id) {
+    requireRole(caller, Role.COORDINATOR);   // signed in, active, coordinator
+    real.approve(caller, id);                // then the real service does the work
+}
+\end{lstlisting}
+
+\texttt{AppContext} creates the real services and hands out only the proxies, so no screen can reach a real service by mistake. The real services now contain no role checks at all. Deactivated users are refused here too, and the login screen refuses them as well.
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \diagram[width=\linewidth,height=0.85\textheight,keepaspectratio]{12-proxy.pdf}
+  \caption{Proxy in our code}
+\end{figure}
+\end{landscape}
+
+% ---------------------------------------------------------------- State
+\subsection{State: what a donation can do next}
+
+\textbf{The problem.} A donation goes Submitted, then Approved or Rejected, then Picked up, then Delivered. In Phase 1, \texttt{DonationService} checked every move by comparing the old and new status strings, and the coordinator screen repeated the same rules to decide which buttons to enable. Two copies of the same rules is how bugs get in.
+
+\textbf{Why State.} Each status became a class that knows which moves it allows. A move the state doesn't allow throws, because that is the default in the interface; a state only overrides the moves it permits and returns the next state:
+
+\begin{lstlisting}
+public class SubmittedState implements DonationState {
+    public Set<DonationAction> allowedActions() {
+        return Set.of(DonationAction.APPROVE, DonationAction.REJECT);
+    }
+    public DonationState approve() { return new ApprovedState(); }
+    public DonationState reject()  { return new RejectedState(); }
+}
+\end{lstlisting}
+
+The status is still stored by name in the database, so the service doesn't keep a state object around. It looks the state up from the saved status with \texttt{DonationStates.forStatus}, applies the move and saves the new name. The coordinator screen asks the same state for \texttt{allowedActions()} to enable its buttons. Later we used the pattern a second time for volunteer assignments (Assigned, In progress, Complete).
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \diagram[width=\linewidth,height=0.85\textheight,keepaspectratio]{13-state.pdf}
+  \caption{State in our code}
+\end{figure}
+\end{landscape}
+
+% ---------------------------------------------------------------- Template Method
+\subsection{Template Method: documents}
+
+\textbf{The problem.} Phase 2 brought more documents: the volunteer certificate and the impact report joined the donation receipt and the yearly tax summary. They all look the same (letterhead, a title, the content, a footer) but say different things. Writing each one from scratch would have repeated the layout four times.
+
+\textbf{Why Template Method.} \texttt{DocumentGenerator} has one \texttt{final} method, \texttt{generate()}, that always builds a document in the same order. The subclasses only fill in the parts that change:
+
+\begin{lstlisting}
+public final String generate() {
+    String title = title();
+    List<String> parts = new ArrayList<>();
+    parts.add(header());                       // the same letterhead for all
+    parts.add(title + "\n" + "=".repeat(title.length()));
+    parts.add(body());                         // each document's own content
+    if (shouldAddFooter()) {                   // a hook a document can turn off
+        parts.add(footer());
+    }
+    return String.join("\n\n", parts);
+}
+\end{lstlisting}
+
+\texttt{title()}, \texttt{body()} and \texttt{footer()} are abstract. \texttt{shouldAddFooter()} is a hook that returns \texttt{true}; the impact report overrides it to leave the footer out. Because \texttt{generate()} is \texttt{final}, no document can change the order or skip the letterhead. We already had a small template method from Phase 1, \texttt{DonationCreator.buildDonation()}, so this pattern was not new to us.
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \diagram[width=\linewidth,height=0.85\textheight,keepaspectratio]{15-template-method.pdf}
+  \caption{Template Method in our code}
+\end{figure}
+\end{landscape}
+
+% ---------------------------------------------------------------- Command
+\subsection{Command: the audit log and undo}
+
+\textbf{The problem.} The admin needed an audit log: who approved, rejected or edited what, and when. The coordinator also wanted to undo a mistake on the lookup tables. If each screen called the services directly, logging and undo would have to be written into every screen.
+
+\textbf{Why Command.} Each coordinator action became an object with \texttt{execute()} and a one-line \texttt{description()}. There are four donation commands (approve, reject, pick up, deliver) and three lookup commands (add, rename, delete). The screens build the command and hand it to \texttt{CommandInvoker}, which runs it, writes it to the log and keeps the undoable ones:
+
+\begin{lstlisting}
+public void run(User caller, Command command) {
+    command.execute();
+    // a donation action, or a different user, ends the undo sequence
+    if (!command.isUndoable() || caller.getId() != ownerId) {
+        clearUndo();
+    }
+    if (command.isUndoable()) {
+        ownerId = caller.getId();
+        undoStack.push(command);
+    }
+    recordAction(caller, command.description());   // the audit log
+}
+\end{lstlisting}
+
+Only the lookup commands can be undone, and only by the user who ran them. We decided against undo for donation actions, because by then the donor has already been sent a message. The donation commands call \texttt{DonationOperations}, so they still go through the proxy.
+
+\begin{figure}[H]
+  \centering
+  \diagram[width=0.8\textwidth]{14-command.pdf}
+  \caption{Command in our code}
+\end{figure}
+
+% ---------------------------------------------------------------- Adapter
+\subsection{Adapter: two payment services}
+
+\textbf{The problem.} Money donations are paid by card or by check, through two outside services that we treat as code we can't change. They don't look alike at all. The bank wants a card token and the amount in whole cents, and throws an exception when it declines. The check service wants the amount as a \texttt{double} and answers with a clearance slip.
+
+\textbf{Why Adapter.} We wrote the interface we wanted, \texttt{PaymentGateway}, with one \texttt{pay(amount, details)} method that returns a \texttt{PaymentResult}. Each adapter turns that call into what its service expects:
+
+\begin{lstlisting}
+public PaymentResult pay(BigDecimal amount, PaymentDetails details) {
+    try {
+        String token = fakeBankApi.tokenize(details.getCardNumber());
+        long cents = amount.multiply(BigDecimal.valueOf(100)).longValue();
+        String transactionId = fakeBankApi.chargeCents(token, cents);
+        return new PaymentResult(true, transactionId, "Paid");
+    } catch (BankDeclinedException e) {
+        return new PaymentResult(false, null, e.getMessage());   // a decline is a result, not a crash
+    }
+}
+\end{lstlisting}
+
+\texttt{PaymentService} keeps one gateway per payment method, picks the one the donor chose, and saves every payment, successful or not. It never sees cents, tokens or slips, so a new payment method would only need a new adapter.
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \diagram[width=\linewidth,height=0.85\textheight,keepaspectratio]{07-adapter.pdf}
+  \caption{Adapter in our code}
+\end{figure}
+\end{landscape}
+
+% ---------------------------------------------------------------- Facade
+\subsection{Facade: one call per user action}
+
+\textbf{The problem.} Giving money means creating the donation and then paying for it. Registering for an event means registering and sending the ticket; cancelling one means cancelling and telling everyone registered. Each of these is several calls in a fixed order, and the screens would have had to know about payments and notifications to make them.
+
+\textbf{Why Facade.} \texttt{DonationFacade} and \texttt{EventFacade} give each action one method and put the calls in the right order. The rules stay in the services behind them:
+
+\begin{lstlisting}
+public Payment donateMoney(User caller, BigDecimal amount, PaymentDetails details) {
+    // ... build the request for a money donation ...
+    Donation donation = donations.submitDonation(caller, request, Set.of());
+    return payments.pay(caller, (MoneyDonation) donation.getBaseDonation(), details);
+}
+\end{lstlisting}
+
+If the payment is declined, the donation stays submitted with an unsuccessful payment, so nothing is ever marked as paid by mistake; the coordinator sees the decline on the Payments screen. The New donation screen also sends food donations through \texttt{donateFood}, so it talks to one class for both kinds.
+
+\begin{figure}[H]
+  \centering
+  \diagram[width=\textwidth]{16-facade.pdf}
+  \caption{Facade in our code}
+\end{figure}
+
+% ================================================================ 4
 \section{How It All Fits Together}
 
-One class, \texttt{AppContext}, builds every object once when the app starts and connects them. It's the only place that knows about all the parts, which is why the rest of the code can stay small and focused. Following one donation from start to finish:
+One class, \texttt{AppContext}, builds every object once when the app starts and connects them. It's the only place that knows about all the parts, which is why the rest of the code can stay small and focused. Following one money donation from start to finish shows almost every pattern:
 
 \begin{enumerate}
-  \item The donor fills in the \textit{New donation} screen. Its controller passes the input to \texttt{DonationService}.
-  \item \texttt{DonationService} asks \texttt{DonationFactory} for the right donation object (\textbf{Factory Method}) and wraps it with the chosen extras (\textbf{Decorator}).
+  \item The donor fills in the \textit{New donation} screen (\textbf{MVC}). Its controller makes one call, \texttt{DonationFacade.donateMoney} (\textbf{Facade}).
+  \item The facade submits the donation through \texttt{DonationOperations}, which is really \texttt{DonationServiceProxy}. The proxy checks that the caller is an active donor and passes the call on to \texttt{DonationService} (\textbf{Proxy}).
+  \item \texttt{DonationService} asks \texttt{DonationFactory} for the right donation object (\textbf{Factory Method}); a food donation would also be wrapped with its extras (\textbf{Decorator}).
   \item The donation is saved through \texttt{DonationRepository}, which uses the one shared connection (\textbf{Singleton}).
-  \item \texttt{DonationService} fires a \textit{donation submitted} event. The coordinator and volunteer observers pick it up (\textbf{Observer}).
-  \item Each observer asks \texttt{NotificationService} to send a message, which goes out on each person's chosen channel (\textbf{Strategy}).
-  \item The coordinator sees the new donation on the dashboard, approves it, and the whole thing repeats for the status change and the receipt.
+  \item \texttt{DonationService} fires a \textit{donation submitted} event. The coordinator and volunteer observers pick it up (\textbf{Observer}), and each asks \texttt{NotificationService} to send a message on that person's chosen channel (\textbf{Strategy}).
+  \item Back in the facade, \texttt{PaymentService} pays it through the card or check adapter (\textbf{Adapter}) and saves the payment.
+  \item The coordinator approves the donation. The screen runs an \texttt{ApproveDonationCommand}, which is logged for the admin (\textbf{Command}). The donation's current state says whether approving is allowed and what comes next (\textbf{State}).
+  \item The approval fires another event; the receipt observer sends the receipt, written out by \texttt{DonationReceiptDocument} (\textbf{Template Method}).
 \end{enumerate}
 
-The whole-system class diagram is split into six pages, shown on the landscape pages that follow.
+The whole-system class diagram is split into eight pages, shown on the landscape pages that follow.
 
 \begin{landscape}
 \begin{figure}[p]
@@ -362,70 +545,40 @@ The whole-system class diagram is split into six pages, shown on the landscape p
   \begin{subfigure}{\linewidth}
     \centering
     \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9f.pdf}
-    \caption{Phase 2 modules (planned)}
+    \caption{Phase 2 modules}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9g.pdf}
+    \caption{Phase 2 patterns: Proxy, Facade, Adapter and Template Method}
+  \end{subfigure}
+  \caption{Whole-system class diagram (continued)}
+\end{figure}
+\begin{figure}[p]\ContinuedFloat
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9h.pdf}
+    \caption{Phase 2 patterns: Command and State}
   \end{subfigure}
   \caption{Whole-system class diagram (continued)}
 \end{figure}
 \end{landscape}
 
 % ================================================================ 4
-\section{Phase 2: Facade and Events}\label{sec:phase2}
-
-% ---------------------------------------------------------------- Facade
-\subsection{Facade: one call for each screen}
-
-\textbf{The problem.} Some buttons in the app need more than one service. Donating money means creating the donation and then paying for it. Registering for an event means saving the registration and then sending the ticket. If each controller made these calls itself, every screen would have to know which services to use and in what order, and a forgotten step would mean a ticket that is never sent.
-
-\textbf{Why Facade.} A facade gives the screen one simple method and keeps the order of the calls in one place. We have two:
-\begin{itemize}[nosep]
-  \item \texttt{DonationFacade} sits in front of \texttt{DonationOperations} and \texttt{PaymentService}. \texttt{donateMoney()} submits the donation, pays for it and returns the payment.
-  \item \texttt{EventFacade} sits in front of \texttt{EventService} and \texttt{NotificationService}. It has \texttt{registerAndSendTicket()}, \texttt{cancelAndNotify()} and \texttt{sendReminders()}.
-\end{itemize}
-
-\begin{lstlisting}
-public EventRegistration registerAndSendTicket(User caller, long eventId) {
-    EventRegistration registration = events.register(caller, eventId);
-    // ... build the subject and the message ...
-    notifications.notifyByPreference(caller.toRecipient(), subject, message);
-    return registration;
-}
-\end{lstlisting}
-
-The facades contain no business rules. Whether an event is full is still decided by \texttt{EventService}, and whether a payment is valid is still decided by \texttt{PaymentService}. The facade only calls them in the right order.
-
-There were two details we had to decide. First, if a payment is declined, the donation stays submitted with an unsuccessful payment next to it, so the coordinator can see what happened. Second, \texttt{donateMoney()} does not send the receipt. The donor gets it when the coordinator accepts the donation, and \texttt{ReceiptObserver} already does that.
-
-\begin{figure}[H]
-  \centering
-  \diagram[width=\textwidth]{16-facade.png}
-  \caption{Facade in our code}
-\end{figure}
-
-% ---------------------------------------------------------------- Events
-\subsection{The Events module}
-
-\textbf{What it does.} The coordinator creates, edits and cancels events such as food drives and distribution days, sees who registered, marks attendance and sends reminders. Donors and volunteers see the upcoming events, register for them and keep a list of their tickets.
-
-\textbf{How it is split.} \texttt{EventRepository} saves the events and registrations, \texttt{EventService} holds the rules, and \texttt{EventFacade} adds the messages. The two screens, \texttt{EventsController} and \texttt{MyEventsController}, read from \texttt{EventService} directly, but every action that sends a message goes through the facade.
-
-\textbf{The rules.}
-\begin{itemize}[nosep]
-  \item Only a coordinator can create, edit or cancel events, mark attendance or send reminders.
-  \item Nobody can register for an event that is full, cancelled or already started, or register for the same event twice. A capacity of 0 means unlimited.
-  \item Every registration gets its own ticket number, such as \texttt{TKT-3-000034}. It includes the event's ID and the registration's ID, so no two tickets are the same.
-  \item A cancelled event can't be edited, and everyone registered for it is told.
-\end{itemize}
-
-The messages go through the same \texttt{NotificationService} as the donation messages, so tickets, reminders and cancellations arrive on each person's chosen channel (\textbf{Strategy}) without any new notification code.
-
-% ================================================================ 5
 \section{Testing}
 
 Everyone wrote tests for their own part with JUnit 5, and used Mockito to fake the parts that weren't ready yet. Because almost every class gets its collaborators through the constructor, it was easy to swap in a mock or a test database. The repository tests run against a real SQLite file in a temporary folder, created fresh for each test from our schema and seed scripts.
 
 We ended Phase 1 with 149 test methods in 18 test classes, covering the factory, the decorators, the repositories, the services, the observers, the notification channels and the settings file. All of them pass with \texttt{mvn test}.
 
-% ================================================================ 6
+In Phase 2 each person checked their module in the running app before merging it into \texttt{main}, signing in with each role the module touches. Because six branches came together near the end, we also rebuilt the app after every merge, to catch the places where two people had changed the same start-up or wiring code.
+
+% ================================================================ 5
 \section{Challenges and What We Learned}
 
 \begin{itemize}
@@ -435,11 +588,17 @@ We ended Phase 1 with 149 test methods in 18 test classes, covering the factory,
   \item \textbf{Saving decorated objects takes some thought.} A decorator chain lives in memory, but the database needs plain data. We had to decide how to store the extras and rebuild the same chain when loading.
   \item \textbf{Background threads and one connection.} The expiry scheduler runs on its own thread, so we had to make sure it and the main code never use the database at the same time.
   \item \textbf{Following MVC strictly is harder than it looks.} Even after building with MVC in mind, a review found controllers skipping the service layer. Checking which package imports which turned out to be a quick way to catch that.
+  \item \textbf{Shared files cause the merge conflicts.} In Phase 2 almost every conflict was in the few files everyone touches: \texttt{AppContext}, \texttt{ControllerFactory} and the donation screens. Keeping changes to those files small and in separate commits made the conflicts quick to resolve.
+  \item \textbf{Moving checks is easier when everything goes through one door.} Taking the role checks out of \texttt{DonationService} was only safe once every screen, command and facade used \texttt{DonationOperations}. We switched the screens over first and removed the old checks last.
+  \item \textbf{A failed payment needs a decision, not just an error.} We had to agree what a declined card leaves behind. Keeping the donation submitted and saving the declined payment means nothing is ever marked paid by mistake, and the coordinator can see what happened.
+  \item \textbf{Undo is a design choice.} It was tempting to make every command undoable, but undoing an approval after the donor has been told would confuse people. We kept undo to the lookup tables, where it is safe.
 \end{itemize}
 
-% ================================================================ 7
-\section{What's Next}
+% ================================================================ 6
+\section{Conclusion}
 
-The Event Management module and the Facade pattern are already in place (Section~\ref{sec:phase2}). In Phase 2 we will also add the Beneficiary and Volunteer Management modules, the Payment module for money donations, the Admin pages for managing users and roles, and passwords for sign-in. We will also apply the Phase 2 design patterns as we cover them in the lectures. Because the Phase 1 code is already split into clear layers, and new reactions and channels can be added without editing existing classes, we expect most of Phase 2 to plug into what we have instead of rewriting it.
+At the end of Phase 1 we expected most of Phase 2 to plug into what we had instead of rewriting it, and that is mostly what happened. The new modules sent their messages through the existing Strategy code, the State pattern replaced rules that were already in one place, and the Proxy only had to sit in front of a service that already had a clear interface. The parts that did need rework, like moving the role checks out of the services, were the ones where Phase 1 had mixed two jobs in one class.
+
+\systemname{} now covers every requirement in our SRS with eleven patterns plus MVC. If we kept going, the next steps would be real email, SMS and payment providers behind the existing strategies and adapters, which the design already leaves room for.
 
 \end{document}

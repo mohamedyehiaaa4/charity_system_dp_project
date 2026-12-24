@@ -37,7 +37,7 @@ public class InboxController implements Refreshable {
         table.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
             body.setText(selected == null ? "" : selected.getMessage());
             if (selected != null && !selected.isRead()) {
-                selected.setRead(true);
+                inbox.markRead(session.getUser().toRecipient().getId(), selected);
                 table.refresh();
                 updateSummary();
             }

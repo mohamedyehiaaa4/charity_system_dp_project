@@ -5,6 +5,7 @@ import com.fooddonation.model.donation.DonationRequest;
 import com.fooddonation.model.donation.DonationType;
 import com.fooddonation.model.donation.MoneyDonation;
 import com.fooddonation.model.donation.addon.AddOn;
+import com.fooddonation.model.lookup.DonationStatus;
 import com.fooddonation.model.payment.Payment;
 import com.fooddonation.model.payment.PaymentDetails;
 import com.fooddonation.model.user.Donor;
@@ -49,6 +50,24 @@ public class DonationFacade {
 
         Donation donation = donations.submitDonation(caller, request, Set.of());
         return payments.pay(caller, (MoneyDonation) donation.getBaseDonation(), details);
+    }
+
+    /** Retries payment for the donor's existing submitted money donation. */
+    public Payment retryMoneyPayment(User caller, long donationId, BigDecimal amount, PaymentDetails details) {
+        MoneyDonation donation = donations.getMyDonations(caller).stream()
+                .filter(item -> item.getId() == donationId)
+                .map(Donation::getBaseDonation)
+                .filter(MoneyDonation.class::isInstance)
+                .map(MoneyDonation.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Money donation not found"));
+        if (!DonationStatus.SUBMITTED.equals(donation.getStatus().getName())) {
+            throw new IllegalStateException("Only submitted donations can be paid");
+        }
+        if (donation.getAmount().compareTo(amount) != 0) {
+            throw new IllegalArgumentException("Keep the original amount to retry this payment");
+        }
+        return payments.pay(caller, donation, details);
     }
 
     /** Food needs no payment, so this passes the call on. */

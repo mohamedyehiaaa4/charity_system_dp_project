@@ -1,5 +1,6 @@
 package com.fooddonation.service.donationevent;
 
+import com.fooddonation.document.DonationReceiptDocument;
 import com.fooddonation.model.receipt.DonationReceipt;
 import com.fooddonation.notification.NotificationService;
 import com.fooddonation.service.ReceiptService;
@@ -19,7 +20,7 @@ public class ReceiptObserver implements DonationObserver {
         if (event.getType() == DonationEventType.DONATION_APPROVED) {
             DonationReceipt receipt = receipts.receiptFor(event.getDonation());
             notifications.notifyByPreference(event.getDonation().getDonor().toRecipient(),
-                    "Donation receipt " + receipt.getReceiptNumber(), receipt.toText());
+                    "Donation receipt " + receipt.getReceiptNumber(), new DonationReceiptDocument(receipt).generate());
         }
     }
 }

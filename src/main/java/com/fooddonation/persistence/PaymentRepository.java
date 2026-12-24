@@ -58,6 +58,20 @@ public class PaymentRepository {
         }
     }
 
+    /** A donor's payment attempts, oldest first. */
+    public List<Payment> findByDonor(long donorId) {
+        String sql = "SELECT p.* FROM payments p JOIN donations d ON d.id = p.donation_id "
+                + "WHERE d.donor_id = ? ORDER BY p.id";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setLong(1, donorId);
+                return toPayments(statement);
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not load donor payment methods", e);
+            }
+        }
+    }
+
     /** Every payment, oldest first. */
     public List<Payment> findAll() {
         synchronized (db) {

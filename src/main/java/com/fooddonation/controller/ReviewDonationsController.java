@@ -1,5 +1,6 @@
 package com.fooddonation.controller;
 
+import com.fooddonation.document.DonationReceiptDocument;
 import com.fooddonation.command.ApproveDonationCommand;
 import com.fooddonation.command.Command;
 import com.fooddonation.command.CommandInvoker;
@@ -8,6 +9,7 @@ import com.fooddonation.command.MarkDeliveredCommand;
 import com.fooddonation.command.MarkPickedUpCommand;
 import com.fooddonation.command.RejectDonationCommand;
 import com.fooddonation.model.donation.Donation;
+import com.fooddonation.model.donation.DonationType;
 import com.fooddonation.model.donation.state.DonationAction;
 import com.fooddonation.model.donation.state.DonationStates;
 import com.fooddonation.model.lookup.DonationStatus;
@@ -197,7 +199,7 @@ public class ReviewDonationsController implements Refreshable {
         try {
             long id = selectedId();
             Controls.showDocument(table, "Receipt for donation #" + id,
-                    receipts.getReceipt(session.getUser(), id).toText());
+                    new DonationReceiptDocument(receipts.getReceipt(session.getUser(), id)).generate());
             Controls.clear(message);
         } catch (IllegalStateException | IllegalArgumentException e) {
             Controls.error(message, e);
@@ -241,8 +243,9 @@ public class ReviewDonationsController implements Refreshable {
                 : DonationStates.forStatus(selected.getStatus().getName()).allowedActions();
         approveButton.setDisable(!allowed.contains(DonationAction.APPROVE));
         rejectButton.setDisable(!allowed.contains(DonationAction.REJECT));
-        pickedUpButton.setDisable(!allowed.contains(DonationAction.PICK_UP));
-        deliveredButton.setDisable(!allowed.contains(DonationAction.DELIVER));
+        boolean money = selected != null && selected.getType() == DonationType.MONEY;
+        pickedUpButton.setDisable(money || !allowed.contains(DonationAction.PICK_UP));
+        deliveredButton.setDisable(money || !allowed.contains(DonationAction.DELIVER));
         receiptButton.setDisable(selected == null || !ReceiptService.isAccepted(selected));
     }
 }
