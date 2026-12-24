@@ -8,6 +8,8 @@ import com.fooddonation.model.donation.MoneyDonation;
 import com.fooddonation.model.lookup.DonationStatus;
 import com.fooddonation.service.DonationOperations;
 import com.fooddonation.service.ReceiptService;
+import com.fooddonation.service.PaymentService;
+import com.fooddonation.model.payment.PaymentMethod;
 import com.fooddonation.view.Controls;
 import com.fooddonation.view.Formats;
 import javafx.fxml.FXML;
@@ -26,6 +28,7 @@ import java.math.BigDecimal;
 import java.time.Year;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /** DON-8 and DON-10: the donor's own donations with a progress tracker, receipts and the yearly tax summary. */
 public class MyDonationsController implements Refreshable {
@@ -36,6 +39,7 @@ public class MyDonationsController implements Refreshable {
 
     private final DonationOperations donations;
     private final ReceiptService receipts;
+    private final PaymentService payments;
     private final Session session;
 
     @FXML private Label totalValue;
@@ -47,9 +51,10 @@ public class MyDonationsController implements Refreshable {
     @FXML private Spinner<Integer> yearSpinner;
     @FXML private Label message;
 
-    public MyDonationsController(DonationOperations donations, ReceiptService receipts, Session session) {
+    public MyDonationsController(DonationOperations donations, ReceiptService receipts, PaymentService payments, Session session) {
         this.donations = donations;
         this.receipts = receipts;
+        this.payments = payments;
         this.session = session;
     }
 
@@ -82,11 +87,12 @@ public class MyDonationsController implements Refreshable {
             return !DonationStatus.DELIVERED.equals(status) && !DonationStatus.REJECTED.equals(status);
         }).count()));
 
+        Map<Long, PaymentMethod> methods = payments.getMyPaymentMethods(session.getUser());
         foodList.getChildren().clear();
         moneyList.getChildren().clear();
         for (Donation donation : mine) {
             VBox target = donation.getBaseDonation() instanceof MoneyDonation ? moneyList : foodList;
-            target.getChildren().add(card(donation));
+            target.getChildren().add(card(donation, methods.get(donation.getId())));
         }
         if (foodList.getChildren().isEmpty()) {
             foodList.getChildren().add(Controls.styled("No food donations yet.", "muted"));
@@ -97,9 +103,15 @@ public class MyDonationsController implements Refreshable {
     }
 
     /** One donation: what it is on the left, where it is in the lifecycle in the middle, receipt on the right. */
-    private Node card(Donation donation) {
+    private Node card(Donation donation, PaymentMethod method) {
         HBox tags = Controls.tags(Formats.addOns(donation));
-        VBox info = new VBox(3, Controls.styled(Formats.what(donation), "donation-title"),
+        HBox heading = new HBox(8);
+        heading.setAlignment(Pos.CENTER_LEFT);
+        if (method != null) {
+            heading.getChildren().add(Controls.styled(method.getLabel(), "badge", "r-donor"));
+        }
+        heading.getChildren().add(Controls.styled(Formats.what(donation), "donation-title"));
+        VBox info = new VBox(3, heading,
                 Controls.styled("#" + donation.getId() + " · " + Formats.label(donation.getType())
                         + " · Priority " + donation.getPriority(), "meta"), tags);
         info.setPrefWidth(270);
