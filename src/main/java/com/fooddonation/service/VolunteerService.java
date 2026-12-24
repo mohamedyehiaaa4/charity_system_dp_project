@@ -122,6 +122,9 @@ public class VolunteerService {
                 && !(task == TaskType.DELIVERY && DonationStatus.PICKED_UP.equals(status))) {
             throw new IllegalStateException("Cannot assign this task while the donation is " + status);
         }
+        if (task == TaskType.DELIVERY) {
+            requirePickedUp(donation);
+        }
         Volunteer volunteer = volunteers.findVolunteer(volunteerId)
                 .orElseThrow(() -> new IllegalArgumentException("Volunteer not found"));
         if (!eligible(volunteer, task)) {
@@ -151,12 +154,24 @@ public class VolunteerService {
 
     public void startAssignment(User caller, long assignmentId) {
         AssignmentState next = ownState(caller, assignmentId).start();
+        Assignment assignment = volunteers.findAssignment(assignmentId).orElseThrow();
+        if (assignment.getTask() == TaskType.DELIVERY) {
+            requirePickedUp(assignment.getDonation());
+        }
         volunteers.updateAssignmentStatus(assignmentId, next.status());
     }
 
     public void completeAssignment(User caller, long assignmentId) {
         AssignmentState next = ownState(caller, assignmentId).complete();
         volunteers.updateAssignmentStatus(assignmentId, next.status());
+    }
+
+    /** Food is delivered only after a volunteer has completed its pickup. */
+    private void requirePickedUp(Donation donation) {
+        if (!DonationStatus.PICKED_UP.equals(donation.getStatus().getName())
+                && !volunteers.isPickupComplete(donation.getId())) {
+            throw new IllegalStateException("A volunteer has to complete the pickup before the delivery");
+        }
     }
 
     private AssignmentState ownState(User caller, long assignmentId) {

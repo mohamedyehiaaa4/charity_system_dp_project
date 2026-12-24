@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -102,13 +103,14 @@ public class VolunteerRepository {
         return donations.findById(id).orElseThrow(() -> new IllegalArgumentException("Donation not found: " + id));
     }
 
+    /** A donation gets one pickup and one delivery, ever: a finished task can't be assigned again either. */
     public Assignment saveAssignment(Assignment assignment) {
         // Check and insert in one statement so concurrent requests cannot both claim the same task.
         String sql = """
                 INSERT INTO assignments (volunteer_id, donation_id, task, status, assigned_at)
                 SELECT ?, ?, ?, ?, ?
                 WHERE NOT EXISTS (
-                    SELECT 1 FROM assignments WHERE donation_id = ? AND task = ? AND status <> ?
+                    SELECT 1 FROM assignments WHERE donation_id = ? AND task = ?
                 ) RETURNING id
                 """;
         synchronized (db) {
@@ -120,10 +122,10 @@ public class VolunteerRepository {
                 statement.setString(5, assignment.getAssignedAt().toString());
                 statement.setLong(6, assignment.getDonation().getId());
                 statement.setString(7, assignment.getTask().name());
-                statement.setString(8, AssignmentStatus.COMPLETE.name());
                 try (ResultSet row = statement.executeQuery()) {
                     if (!row.next()) {
-                        throw new IllegalStateException("This donation already has an active assignment for that task");
+                        throw new IllegalStateException("This donation already has a volunteer for its "
+                                + assignment.getTask().name().toLowerCase(Locale.ROOT));
                     }
                     assignment.setId(row.getLong("id"));
                     return assignment;
@@ -161,6 +163,23 @@ public class VolunteerRepository {
 
     public List<Assignment> findAssignmentsByVolunteer(long volunteerId) {
         return readAssignments(" WHERE volunteer_id = ?", volunteerId);
+    }
+
+    /** True once a volunteer has completed the donation's pickup task. */
+    public boolean isPickupComplete(long donationId) {
+        String sql = "SELECT 1 FROM assignments WHERE donation_id = ? AND task = ? AND status = ?";
+        synchronized (db) {
+            try (PreparedStatement statement = db.getConnection().prepareStatement(sql)) {
+                statement.setLong(1, donationId);
+                statement.setString(2, TaskType.PICKUP.name());
+                statement.setString(3, AssignmentStatus.COMPLETE.name());
+                try (ResultSet row = statement.executeQuery()) {
+                    return row.next();
+                }
+            } catch (SQLException e) {
+                throw new IllegalStateException("Could not check the pickup of donation " + donationId, e);
+            }
+        }
     }
 
     public List<Assignment> findAllAssignments() {
