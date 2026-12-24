@@ -31,7 +31,7 @@ public class PaymentService {
     }
 
     /** Records the payment whether it succeeds or not. */
-    public Payment pay(User caller, MoneyDonation donation, PaymentDetails details) {
+    public synchronized Payment pay(User caller, MoneyDonation donation, PaymentDetails details) {
         // 1. check the input
         if (donation == null) {
             throw new IllegalArgumentException("Donation is required");
@@ -46,6 +46,10 @@ public class PaymentService {
         // 2. only the donor who made the donation can pay for it
         if (caller == null || donation.getDonor() == null || caller.getId() != donation.getDonor().getId()) {
             throw new SecurityException("You can only pay for your own donations");
+        }
+
+        if (payments.findByDonation(donation.getId()).stream().anyMatch(Payment::isSuccessful)) {
+            throw new IllegalStateException("This donation has already been paid");
         }
 
         // 3. pick the adapter for the chosen method (online or check)

@@ -69,6 +69,7 @@ public class SubmitDonationController implements Refreshable {
     private final ToggleGroup paymentMethod = new ToggleGroup();
     private final Map<AddOn, ToggleButton> addOnCards = new EnumMap<>(AddOn.class);
     private boolean money;
+    private Payment pendingPayment;
 
     @FXML private Button backButton;
     @FXML private Label titleLabel;
@@ -286,11 +287,15 @@ public class SubmitDonationController implements Refreshable {
             if (amount == null) {
                 throw new IllegalArgumentException("Amount is required");
             }
-            Payment payment = donationFacade.donateMoney(session.getUser(), amount, paymentDetails());
+            PaymentDetails details = paymentDetails();
+            Payment payment = pendingPayment == null
+                    ? donationFacade.donateMoney(session.getUser(), amount, details)
+                    : donationFacade.retryMoneyPayment(session.getUser(), pendingPayment.getDonationId(), amount, details);
             if (!payment.isSuccessful()) {
-                // stay on the form so the donor can fix the details and try again
+                pendingPayment = payment;
                 throw new IllegalStateException("Payment declined: " + payment.getMessage());
             }
+            pendingPayment = null;
             Controls.showDocument(submitButton, "Payment received",
                     "Thank you! Your payment of " + amount.toPlainString() + " went through.\n\n"
                             + "Reference: " + payment.getReference() + "\n"
@@ -314,6 +319,7 @@ public class SubmitDonationController implements Refreshable {
 
     @FXML
     private void clearForm() {
+        pendingPayment = null;
         foodType.selectToggle(foodType.getToggles().get(0));
         foodNameField.clear();
         quantityField.clear();
