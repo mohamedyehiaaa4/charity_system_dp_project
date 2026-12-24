@@ -128,11 +128,11 @@ public class DonationService implements DonationSubject, DonationOperations {
     }
 
     public void markPickedUp(User caller, long id) {
-        changeStatus(caller, id, DonationState::pickUp, null);
+        changeStatus(caller, id, DonationState::pickUp, null, true);
     }
 
     public void markDelivered(User caller, long id) {
-        changeStatus(caller, id, DonationState::deliver, null);
+        changeStatus(caller, id, DonationState::deliver, null, true);
     }
 
     /** The coordinator's "check now" button; the proxy has already checked the caller. */
@@ -160,8 +160,16 @@ public class DonationService implements DonationSubject, DonationOperations {
 
     // The current status's state decides if the move is allowed and what comes next (State pattern).
     private void changeStatus(User caller, long id, UnaryOperator<DonationState> move, String reason) {
+        changeStatus(caller, id, move, reason, false);
+    }
+
+    private void changeStatus(User caller, long id, UnaryOperator<DonationState> move, String reason,
+                              boolean foodOnly) {
         Donation donation = donations.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("No donation with id " + id));
+        if (foodOnly && donation.getType() == DonationType.MONEY) {
+            throw new IllegalStateException("Money donations finish at approval");
+        }
         String to = move.apply(DonationStates.forStatus(donation.getStatus().getName())).statusName();
         DonationStatus next = status(to);
         donations.updateStatus(id, next, reason);

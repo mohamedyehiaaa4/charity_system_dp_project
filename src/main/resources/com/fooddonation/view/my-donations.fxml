@@ -4,6 +4,8 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.layout.VBox?>
@@ -13,7 +15,7 @@
     <HBox spacing="10" alignment="BOTTOM_LEFT">
         <VBox spacing="2">
             <Label text="My donations" styleClass="page-title"/>
-            <Label text="Follow each donation from submission to delivery." styleClass="muted"/>
+            <Label text="Track your food and money donations." styleClass="muted"/>
         </VBox>
         <Pane HBox.hgrow="ALWAYS"/>
         <Label text="Tax year" styleClass="muted"/>
@@ -42,7 +44,16 @@
 
     <Label fx:id="message" wrapText="true" styleClass="message"/>
 
-    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="plain-scroll">
-        <VBox fx:id="list" spacing="10"/>
-    </ScrollPane>
+    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab text="Food">
+            <ScrollPane fitToWidth="true" styleClass="plain-scroll">
+                <VBox fx:id="foodList" spacing="10"/>
+            </ScrollPane>
+        </Tab>
+        <Tab text="Money">
+            <ScrollPane fitToWidth="true" styleClass="plain-scroll">
+                <VBox fx:id="moneyList" spacing="10"/>
+            </ScrollPane>
+        </Tab>
+    </TabPane>
 </VBox>

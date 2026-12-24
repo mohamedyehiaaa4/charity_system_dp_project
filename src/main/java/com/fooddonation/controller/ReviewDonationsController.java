@@ -9,6 +9,7 @@ import com.fooddonation.command.MarkDeliveredCommand;
 import com.fooddonation.command.MarkPickedUpCommand;
 import com.fooddonation.command.RejectDonationCommand;
 import com.fooddonation.model.donation.Donation;
+import com.fooddonation.model.donation.DonationType;
 import com.fooddonation.model.donation.state.DonationAction;
 import com.fooddonation.model.donation.state.DonationStates;
 import com.fooddonation.model.lookup.DonationStatus;
@@ -242,8 +243,9 @@ public class ReviewDonationsController implements Refreshable {
                 : DonationStates.forStatus(selected.getStatus().getName()).allowedActions();
         approveButton.setDisable(!allowed.contains(DonationAction.APPROVE));
         rejectButton.setDisable(!allowed.contains(DonationAction.REJECT));
-        pickedUpButton.setDisable(!allowed.contains(DonationAction.PICK_UP));
-        deliveredButton.setDisable(!allowed.contains(DonationAction.DELIVER));
+        boolean money = selected != null && selected.getType() == DonationType.MONEY;
+        pickedUpButton.setDisable(money || !allowed.contains(DonationAction.PICK_UP));
+        deliveredButton.setDisable(money || !allowed.contains(DonationAction.DELIVER));
         receiptButton.setDisable(selected == null || !ReceiptService.isAccepted(selected));
     }
 }

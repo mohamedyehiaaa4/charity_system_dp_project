@@ -29,8 +29,10 @@ import java.util.List;
 
 /** DON-8 and DON-10: the donor's own donations with a progress tracker, receipts and the yearly tax summary. */
 public class MyDonationsController implements Refreshable {
-    private static final List<String> STEPS = List.of(DonationStatus.SUBMITTED, DonationStatus.APPROVED,
+    private static final List<String> FOOD_STEPS = List.of(DonationStatus.SUBMITTED, DonationStatus.APPROVED,
             DonationStatus.PICKED_UP, DonationStatus.DELIVERED);
+
+    private static final List<String> MONEY_STEPS = List.of(DonationStatus.SUBMITTED, DonationStatus.APPROVED);
 
     private final DonationOperations donations;
     private final ReceiptService receipts;
@@ -40,7 +42,8 @@ public class MyDonationsController implements Refreshable {
     @FXML private Label foodValue;
     @FXML private Label moneyValue;
     @FXML private Label progressValue;
-    @FXML private VBox list;
+    @FXML private VBox foodList;
+    @FXML private VBox moneyList;
     @FXML private Spinner<Integer> yearSpinner;
     @FXML private Label message;
 
@@ -73,14 +76,24 @@ public class MyDonationsController implements Refreshable {
         moneyValue.setText(money.stripTrailingZeros().toPlainString());
         progressValue.setText(String.valueOf(mine.stream().filter(d -> {
             String status = Formats.status(d);
+            if (d.getBaseDonation() instanceof MoneyDonation) {
+                return DonationStatus.SUBMITTED.equals(status);
+            }
             return !DonationStatus.DELIVERED.equals(status) && !DonationStatus.REJECTED.equals(status);
         }).count()));
 
-        list.getChildren().clear();
-        if (mine.isEmpty()) {
-            list.getChildren().add(Controls.styled("No donations yet. Use \"+ New donation\" to make one.", "muted"));
+        foodList.getChildren().clear();
+        moneyList.getChildren().clear();
+        for (Donation donation : mine) {
+            VBox target = donation.getBaseDonation() instanceof MoneyDonation ? moneyList : foodList;
+            target.getChildren().add(card(donation));
         }
-        mine.forEach(d -> list.getChildren().add(card(d)));
+        if (foodList.getChildren().isEmpty()) {
+            foodList.getChildren().add(Controls.styled("No food donations yet.", "muted"));
+        }
+        if (moneyList.getChildren().isEmpty()) {
+            moneyList.getChildren().add(Controls.styled("No money donations yet.", "muted"));
+        }
     }
 
     /** One donation: what it is on the left, where it is in the lifecycle in the middle, receipt on the right. */
@@ -98,14 +111,14 @@ public class MyDonationsController implements Refreshable {
             middle = new VBox(3, Controls.styled("✕ Rejected", "rejected-text"),
                     Controls.styled("Reason: " + reason, "meta"));
         } else {
-            middle = tracker(Formats.status(donation));
+            middle = tracker(donation);
         }
         HBox.setHgrow(middle, Priority.ALWAYS);
 
         Button receipt = new Button("Receipt");
         receipt.getStyleClass().add("small");
         receipt.setDisable(!ReceiptService.isAccepted(donation));
-        receipt.setOnAction(e -> showReceipt(donation));
+        receipt.setOnAction(e -> showReceipt(receipt, donation));
         VBox right = new VBox(6, Controls.styled("Submitted " + Formats.dateTime(donation.getCreatedAt()), "meta"),
                 receipt);
         right.setAlignment(Pos.CENTER_RIGHT);
@@ -116,12 +129,15 @@ public class MyDonationsController implements Refreshable {
         return card;
     }
 
-    /** Submitted -> Approved -> Picked up -> Delivered, with the steps done so far filled in. */
-    private Node tracker(String status) {
-        int reached = Math.max(0, STEPS.indexOf(status));
+    /** Money ends at approval. Food continues through pickup and delivery. */
+    private Node tracker(Donation donation) {
+        boolean money = donation.getBaseDonation() instanceof MoneyDonation;
+        List<String> steps = money ? MONEY_STEPS : FOOD_STEPS;
+        String status = Formats.status(donation);
+        int reached = money && ReceiptService.isAccepted(donation) ? 1 : Math.max(0, steps.indexOf(status));
         HBox track = new HBox();
         track.setAlignment(Pos.TOP_CENTER);
-        for (int i = 0; i < STEPS.size(); i++) {
+        for (int i = 0; i < steps.size(); i++) {
             if (i > 0) {
                 Region line = new Region();
                 line.getStyleClass().add("step-line");
@@ -136,7 +152,7 @@ public class MyDonationsController implements Refreshable {
             String state = i <= reached ? "done" : i == reached + 1 ? "next" : "";
             Region dot = new Region();
             dot.getStyleClass().add("step-dot");
-            Label name = Controls.styled(i == reached + 1 && i == 1 ? "Waiting for review" : STEPS.get(i), "step-label");
+            Label name = Controls.styled(i == reached + 1 && i == 1 ? "Waiting for review" : steps.get(i), "step-label");
             if (!state.isEmpty()) {
                 dot.getStyleClass().add(state);
                 name.getStyleClass().add(state);
@@ -149,9 +165,9 @@ public class MyDonationsController implements Refreshable {
         return track;
     }
 
-    private void showReceipt(Donation donation) {
+    private void showReceipt(Node owner, Donation donation) {
         try {
-            Controls.showDocument(list, "Receipt for donation #" + donation.getId(),
+            Controls.showDocument(owner, "Receipt for donation #" + donation.getId(),
                     new DonationReceiptDocument(receipts.getReceipt(session.getUser(), donation.getId())).generate());
             Controls.clear(message);
         } catch (IllegalStateException | IllegalArgumentException | SecurityException e) {
@@ -163,7 +179,7 @@ public class MyDonationsController implements Refreshable {
     private void showAnnualSummary() {
         try {
             int year = yearSpinner.getValue();
-            Controls.showDocument(list, "Donation summary " + year, new AnnualTaxSummaryDocument(
+            Controls.showDocument(yearSpinner, "Donation summary " + year, new AnnualTaxSummaryDocument(
                     receipts.getAnnualSummary(session.getUser(), session.getUser().getId(), year)).generate());
             Controls.clear(message);
         } catch (IllegalStateException | SecurityException e) {
