@@ -35,12 +35,6 @@
             <Tab fx:id="auditTab" text="Audit log">
                 <fx:include fx:id="audit" source="audit-log.fxml"/>
             </Tab>
-            <Tab fx:id="inboxTab" text="Inbox">
-                <fx:include fx:id="inbox" source="inbox.fxml"/>
-            </Tab>
-            <Tab fx:id="logTab" text="My emails &amp; SMS">
-                <fx:include fx:id="log" source="message-log.fxml"/>
-            </Tab>
             <Tab fx:id="profileTab" text="Profile">
                 <fx:include fx:id="profile" source="profile.fxml"/>
             </Tab>
