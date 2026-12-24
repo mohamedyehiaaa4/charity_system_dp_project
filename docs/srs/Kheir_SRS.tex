@@ -27,7 +27,7 @@
 \graphicspath{{../diagrams/}}
 
 \newcommand{\systemname}{Kheir}
-\newcommand{\version}{2.0}
+\newcommand{\version}{2.1}
 \newcommand{\docdate}{24 December 2026}
 
 % \diagram[options]{file}: a class diagram exported from draw.io into ../diagrams.
@@ -108,7 +108,8 @@
   1.0 & 3 November 2026 & First formal SRS. Based on the client requirements document (version 2) and the Phase 1 implementation. \\
   1.1 & 16 December 2026 & Phase 1 review fixes: added VOL-3, VOL-4, EVT-4 and BEN-4 from the brief and clarified in-kind donations under PAY-1; pattern table updated to the renamed Observer classes and the Strategy context; role mapping added under each pattern diagram; whole-system diagram split into Figures 9a--9f; MVC diagram redrawn; diagrams included as vector PDF. \\
   1.2 & 19 December 2026 & Figures updated after the Command merge (factory registry, undo for lookup tables) and the MVC figure updated to \texttt{DonationOperations}; Factory and Singleton figures included as PDF. Admin module (ADM-1) implemented: user management, audit log and passwords (salted PBKDF2 hashes; deactivated users cannot sign in). Proxy pattern added (Section~\ref{sec:proxy}, Figure~\ref{fig:proxy}): role checks moved out of the services into \texttt{DonationServiceProxy} and \texttt{AdminServiceProxy}. Sign-in text in DON-1 and the assumptions updated for passwords. \\
-  2.0 & \docdate & Phase 2 complete. Beneficiary, Volunteer and Event Management, Payment and Admin implemented; every requirement is now implemented (Section~\ref{sec:trace}). COM-3 completed (event tickets, reminders, cancellations and volunteer assignments use the Communication module). Command, Adapter and Facade sections added (Sections~\ref{sec:command}--\ref{sec:facade}); Phase 2 pattern table, packages, screens and database tables added. Whole-system diagram extended to eight pages (Figure~\ref{fig:overview}); notes removed from the diagrams. Course brief reference corrected to SP 2025. \\
+  2.0 & 24 December 2026 & Phase 2 complete. Beneficiary, Volunteer and Event Management, Payment and Admin implemented; every requirement is now implemented (Section~\ref{sec:trace}). COM-3 completed (event tickets, reminders, cancellations and volunteer assignments use the Communication module). Command, Adapter and Facade sections added (Sections~\ref{sec:command}--\ref{sec:facade}); Phase 2 pattern table, packages, screens and database tables added. Whole-system diagram extended to eight pages (Figure~\ref{fig:overview}); notes removed from the diagrams. Course brief reference corrected to SP 2025. \\
+  2.1 & \docdate & Updated to match the latest code. Volunteers can create their own account (VOL-1). Each food donation gets one pickup and one delivery, and is picked up and delivered only after a volunteer completes the pickup (DON-5, VOL-2). A declined payment is retried on the same donation, and money donations finish at approval (DON-5, DON-9, PAY-1). My donations has Food and Money tabs (DON-8). Contact details are checked in the admin form and the volunteer sign-up, and the admin panel no longer has message pages (ADM-1). In-app messages are stored in the database (\texttt{inbox\_messages}). The audit log's contents are described exactly. Facade figure updated. \\
   \bottomrule
 \end{tabularx}
 
@@ -184,7 +185,7 @@ Section~\ref{sec:overall} describes the product as a whole: its users, environme
 \subsection{Product Functions}
 At a high level, the system lets users:
 \begin{itemize}[nosep]
-  \item register as a donor and sign in;
+  \item register as a donor or a volunteer and sign in;
   \item submit food donations of four types, with optional services, or money donations;
   \item follow each donation through its lifecycle, from submission to delivery;
   \item review, approve, reject and track donations as a coordinator;
@@ -195,7 +196,7 @@ At a high level, the system lets users:
   \item record beneficiaries and the food given to them, and report on the impact;
   \item manage volunteer profiles, assign volunteers to pickups and deliveries, log their hours and issue certificates;
   \item create events, register for them with a ticket, send reminders and track attendance;
-  \item manage users and roles, and see an audit log of coordinator actions.
+  \item manage users and roles, and see an audit log of donation decisions and lookup table changes.
 \end{itemize}
 
 \subsection{User Classes and Characteristics}
@@ -205,7 +206,7 @@ At a high level, the system lets users:
   \midrule
   Donor & An individual, restaurant, supermarket or organization that donates food or money. Uses the donor control panel to submit and track donations. No technical knowledge is assumed. \\
   Coordinator & A charity staff member who reviews, approves or rejects donations, tracks their lifecycle, manages the lookup tables, assigns volunteers, records distributions to beneficiaries, runs events and checks payments. Signs in with the standard account \texttt{coordinator@fooddonation.org}. \\
-  Volunteer & Picks up and delivers donations and takes part in events. A volunteer account is created by the admin; the volunteer keeps their skills and availability up to date, starts and completes assigned tasks, logs hours and gets a certificate. Active volunteers are told about new donations. \\
+  Volunteer & Picks up and delivers donations and takes part in events. Volunteers create their own account from the sign-in page, or the admin creates it for them; the volunteer keeps their skills and availability up to date, starts and completes assigned tasks, logs hours and gets a certificate. Active volunteers are told about new donations. \\
   Admin & Manages users and roles and reads the audit log. Signs in with the seeded account \texttt{admin@fooddonation.org}. \\
   Beneficiary & A recipient of food. Beneficiaries are records managed by the coordinator and are not system users. \\
   \bottomrule
@@ -223,7 +224,7 @@ At a high level, the system lets users:
   \item The system must be written in Java and use JavaFX for its GUI.
   \item Data must be stored in SQLite through a single shared database connection.
   \item The code must follow the MVC architecture and apply the design patterns required by the course (Section~\ref{sec:design}).
-  \item The project is built with Maven and tested with JUnit 5 and Mockito.
+  \item The project is built with Maven. The Phase 1 unit tests used JUnit 5 and Mockito; they are not part of the current code.
   \item Email and SMS are simulated by writing to log files; no real messages are sent.
   \item Online and check payments are simulated by two stand-in services (\texttt{FakeBankApi} and \texttt{CheckClearingService}); no real money is moved.
 \end{itemize}
@@ -262,7 +263,7 @@ A donor can add optional services to a food donation. Each one raises the donati
 \end{itemize}}
 
 \req{DON-5}{Donation lifecycle run by the coordinator}{Phase 1}{%
-A donation moves through the statuses Submitted $\rightarrow$ Approved or Rejected $\rightarrow$ Picked up $\rightarrow$ Delivered (Figure~\ref{fig:lifecycle}). Only the coordinator performs each transition and must give a reason when rejecting. Rejected and Delivered are final.}
+A donation moves through the statuses Submitted $\rightarrow$ Approved or Rejected $\rightarrow$ Picked up $\rightarrow$ Delivered (Figure~\ref{fig:lifecycle}). Only the coordinator performs each transition and must give a reason when rejecting. Rejected and Delivered are final. Food can be marked picked up only after a volunteer has completed its pickup task (VOL-2). A money donation has nothing to pick up, so it finishes at Approved.}
 
 \begin{figure}[H]
   \centering
@@ -309,10 +310,10 @@ The system notifies the relevant parties on the events in Table~\ref{tab:events}
 The coordinator can create, read, update and delete food categories and storage types. Blank or duplicate names are rejected, and an entry used by a donation cannot be deleted. The five donation statuses are fixed by the lifecycle: they are stored as protected rows and are not edited on screen. Units of measure (kg, liters, pieces, boxes) are fixed in the application.}
 
 \req{DON-8}{Donor control panel}{Phase 1}{%
-The donor control panel lets a donor make a new donation, view their donations and the progress of each, read their in-app messages and their emails and SMS, and view and update their profile and notification preference.}
+The donor control panel lets a donor make a new donation, view their food and money donations on separate tabs with the progress of each, read their in-app messages and their emails and SMS, and view and update their profile and notification preference.}
 
 \req{DON-9}{Money donations}{Phase 1}{%
-A donor can make a monetary donation, choosing a quick amount or entering a custom one. The donor then pays it online or by check in the same step (PAY-1).}
+A donor can make a monetary donation, choosing a quick amount or entering a custom one. The donor then pays it online or by check in the same step (PAY-1). If the payment is declined, the donor can correct the details and try again for the same donation.}
 
 \req{DON-10}{Receipts and annual tax summary}{Phase 1}{%
 The system generates a donation receipt for each accepted donation, and an annual donation summary for tax purposes. A donor can only obtain receipts and summaries for their own donations.}
@@ -354,10 +355,10 @@ The coordinator can produce an impact report for a chosen period: how many benef
 \subsection{Volunteer Management (Phase 2)}
 
 \req{VOL-1}{Volunteer profiles, skills and availability}{Phase 2}{%
-The system stores volunteer profiles with skills (for example driver, cook, packer) and availability.}
+The system stores volunteer profiles with skills (for example driver, cook, packer) and availability. A volunteer can create their own account from the sign-in page with a name, email, phone, address, notification channel and password, under the same contact rules as the admin form (ADM-1).}
 
 \req{VOL-2}{Assign volunteers to pickups and deliveries}{Phase 2}{%
-The coordinator assigns volunteers to pickup and delivery tasks for donations, and tracks the status of each assignment.}
+The coordinator assigns volunteers to pickup and delivery tasks for donations, and tracks the status of each assignment. Each food donation gets one pickup and one delivery; a task that has been assigned cannot be assigned again, even after it is complete. The delivery can be assigned and started only after a volunteer has completed the pickup.}
 
 \req{VOL-3}{Volunteer hours and certificates}{Phase 2}{%
 Volunteers log the hours they work. The system keeps each volunteer's total and generates a volunteer certificate showing it.}
@@ -382,12 +383,12 @@ Each registration gets a ticket with a unique ticket number, which is sent to th
 \subsection{Payment (Phase 2)}
 
 \req{PAY-1}{Online or check payment for money donations}{Phase 2}{%
-Monetary donations are paid online (simulated) or by check, and each successful payment is recorded and linked to its donation and receipt. The brief's third method, in-kind donations (giving goods instead of money), is already covered by food donations (DON-2).}
+Monetary donations are paid online (simulated) or by check, and each successful payment is recorded and linked to its donation and receipt. A declined attempt is recorded too, and a new attempt belongs to the same donation. A donation that has been paid cannot be paid again. The brief's third method, in-kind donations (giving goods instead of money), is already covered by food donations (DON-2).}
 
 \subsection{Admin (Phase 2)}
 
 \req{ADM-1}{User and role management}{Phase 2}{%
-The admin lists all users, creates users, edits their details, changes their role (donor, coordinator, volunteer, admin) and deactivates or reactivates their accounts. A deactivated user cannot sign in. The admin cannot deactivate or change the role of their own account. The admin also sees the audit log of coordinator actions, newest first. Every user can change their own password on the Profile screen. Only an active admin can use these functions; the check is done by \texttt{AdminServiceProxy} (Section~\ref{sec:proxy}).}
+The admin lists all users, creates users, edits their details, changes their role (donor, coordinator, volunteer, admin) and deactivates or reactivates their accounts. A deactivated user cannot sign in. The admin cannot deactivate or change the role of their own account. Every user needs a name, a valid email address, an Egyptian mobile number (with or without the country code +20) and an address. The admin also sees the audit log, newest first: donations approved, rejected, marked picked up or delivered, and lookup entries added, renamed, deleted or restored by undo. Every user can change their own password on the Profile screen. Only an active admin can use these functions; the check is done by \texttt{AdminServiceProxy} (Section~\ref{sec:proxy}).}
 
 % ================================================================ 4
 \section{Non-Functional Requirements}\label{sec:nfr}
@@ -399,7 +400,7 @@ The admin lists all users, creates users, edits their details, changes their rol
   NFR-1 & Flexibility & New food types, add-ons, notification channels and modules can be added without modifying existing code. \\
   NFR-2 & Maintainability & The code follows the MVC separation and design patterns, and is commented. \\
   NFR-3 & Reusability & Patterns are used to reduce duplication across food types, notifications and modules. \\
-  NFR-4 & Usability & A JavaFX graphical interface with a sidebar menu, separate panels for donors and coordinators, and clear status badges and progress tracking. \\
+  NFR-4 & Usability & A JavaFX graphical interface with a sidebar menu, a separate panel for each role, and clear status badges and progress tracking. \\
   NFR-5 & Persistence & Data is stored in a SQLite database file, accessed through a single shared connection. \\
   \bottomrule
 \end{tabularx}
@@ -408,19 +409,19 @@ The admin lists all users, creates users, edits their details, changes their rol
 \section{External Interface Requirements}\label{sec:interfaces}
 
 \subsection{User Interfaces}
-The GUI opens on a sign-in screen, from which a new donor can register. After sign-in, the user sees the control panel for their role, with a sidebar menu on the left.
+The GUI opens on a sign-in screen, from which a new donor or volunteer can register. After sign-in, the user sees the control panel for their role, with a sidebar menu on the left.
 
 \begin{tabularx}{\textwidth}{@{}lL@{}}
   \toprule
   \textbf{Screen} & \textbf{Purpose} \\
   \midrule
-  Sign in / Register & Sign in with email and password; register a new donor account (DON-1). \\
+  Sign in / Register & Sign in with email and password; register a new donor account (DON-1) or volunteer account (VOL-1). \\
   Donor $\rightarrow$ New donation & Choose food or money, the food type, details, add-ons; see the priority before submitting; pay a money donation online or by check (DON-2, 3, 4, 9, PAY-1). \\
-  Donor $\rightarrow$ My donations & List of the donor's donations with a progress tracker; receipts and annual summary (DON-8, DON-10). \\
+  Donor $\rightarrow$ My donations & The donor's donations on a Food tab and a Money tab, each with a progress tracker and, for money, the payment method; receipts and annual summary (DON-8, DON-10). \\
   Coordinator $\rightarrow$ Donations & Dashboard cards, search, status filter; approve, reject, mark picked up and delivered (DON-5, DON-11). \\
   Coordinator $\rightarrow$ Lookup tables & Add, view, rename and delete food categories and storage types (DON-7). \\
   Coordinator $\rightarrow$ Beneficiaries & Add, edit and delete beneficiaries, highest priority first; give out delivered food; see each beneficiary's history; show the impact report for two dates (BEN-1 to BEN-4). \\
-  Coordinator $\rightarrow$ Volunteers & Assign a volunteer to a pickup or delivery, with matching volunteers suggested first; follow each assignment (VOL-2, VOL-4). \\
+  Coordinator $\rightarrow$ Volunteers & Assign a volunteer to a pickup or delivery, with matching volunteers suggested first; only donations that still need the chosen task are listed; follow each assignment (VOL-2, VOL-4). \\
   Coordinator $\rightarrow$ Events & Create, edit and cancel events; see registrations and mark attendance; send reminders (EVT-1 to EVT-3). \\
   Coordinator $\rightarrow$ Payments & Every payment, successful or declined, and the total received (PAY-1). \\
   Volunteer $\rightarrow$ Skills \& availability & Edit skills and availability (VOL-1). \\
@@ -428,9 +429,9 @@ The GUI opens on a sign-in screen, from which a new donor can register. After si
   Volunteer $\rightarrow$ Hours \& certificate & Log hours, see the total and open the certificate (VOL-3). \\
   Events (donor, volunteer) & Upcoming events; register and get a ticket; see own registrations (EVT-2, EVT-4). \\
   Admin $\rightarrow$ Users & List, create and edit users, change roles, deactivate and reactivate (ADM-1). \\
-  Admin $\rightarrow$ Audit log & Every coordinator action with who did it and when, newest first, with a search box (ADM-1). \\
-  Inbox & In-app messages for the signed-in user (DON-6, COM-1). \\
-  My emails \& SMS & The simulated emails and SMS sent to the signed-in user (COM-4). \\
+  Admin $\rightarrow$ Audit log & Every donation decision and lookup table change, with who did it and when, newest first, with a search box (ADM-1). \\
+  Inbox (donor, coordinator, volunteer) & In-app messages for the signed-in user (DON-6, COM-1). \\
+  My emails \& SMS (donor, coordinator, volunteer) & The simulated emails and SMS sent to the signed-in user (COM-4). \\
   Profile & View and edit profile and notification channel; change password (DON-8, COM-2, COM-5, ADM-1). \\
   \bottomrule
 \end{tabularx}
@@ -446,7 +447,7 @@ None. The system runs on a standard desktop computer.
 \end{itemize}
 
 \subsection{Communication Interfaces}
-Email and SMS are simulated. Each message is appended to a log file (\texttt{logs/email.log} or \texttt{logs/sms.log}) with its recipient, subject and body. In-app messages are kept in an inbox inside the application.
+Email and SMS are simulated. Each message is appended to a log file (\texttt{logs/email.log} or \texttt{logs/sms.log}) with its recipient, subject and body. In-app messages are stored in the database, so they are still there after a restart.
 
 % ================================================================ 6
 \section{Data Requirements}\label{sec:data}
@@ -470,7 +471,8 @@ The database holds the following tables. The first five come from Phase 1; the r
   \texttt{charity\_events} & Title, type, start time, location, capacity, description and cancelled flag. \\
   \texttt{event\_registrations} & Event, user, unique ticket number, registration time and attendance. A user registers for an event once. \\
   \texttt{payments} & Donation, method, amount, reference, time and whether it succeeded. Declined payments are kept too. \\
-  \texttt{command\_log} & User, description and time of each coordinator action: the audit log. \\
+  \texttt{command\_log} & User, description and time of each command that was run or undone: the audit log. \\
+  \texttt{inbox\_messages} & Recipient, subject, body, time sent and whether it was read: the in-app messages. \\
   \bottomrule
 \end{tabularx}
 
@@ -598,9 +600,9 @@ One diagram per pattern follows, each with the pattern's roles mapped to our cla
 \subsubsection{State (Phase 2)}\label{sec:state}
 
 \begin{sloppypar}
-Figure~\ref{fig:state} shows both uses of the pattern. \textbf{Roles.} State = \texttt{DonationState}; ConcreteStates = \texttt{SubmittedState}, \texttt{ApprovedState}, \texttt{PickedUpState}, \texttt{RejectedState} and \texttt{DeliveredState}, one per donation status (Figure~\ref{fig:lifecycle}); Context = \texttt{DonationService}; Client = \texttt{ReviewDonationsController}. Each state has \texttt{approve()}, \texttt{reject()}, \texttt{pickUp()} and \texttt{deliver()}. By default every move throws \texttt{IllegalStateException}, so a state overrides only the moves it allows and returns the next state; \texttt{RejectedState} and \texttt{DeliveredState} override none, so they are final. \texttt{allowedActions()} lists the moves as a \texttt{Set<DonationAction>}. The status stays stored by name in \texttt{donations.status\_id}, so \texttt{DonationService} holds no state field: on each move it gets the state with \texttt{DonationStates.forStatus(statusName)}, applies the move, saves the next state's \texttt{statusName()}, keeps the rejection reason and fires the donation event (Observer). The coordinator screen enables only the buttons whose action is in the selected donation's \texttt{allowedActions()} (DON-5, DON-11).
+Figure~\ref{fig:state} shows both uses of the pattern. \textbf{Roles.} State = \texttt{DonationState}; ConcreteStates = \texttt{SubmittedState}, \texttt{ApprovedState}, \texttt{PickedUpState}, \texttt{RejectedState} and \texttt{DeliveredState}, one per donation status (Figure~\ref{fig:lifecycle}); Context = \texttt{DonationService}; Client = \texttt{ReviewDonationsController}. Each state has \texttt{approve()}, \texttt{reject()}, \texttt{pickUp()} and \texttt{deliver()}. By default every move throws \texttt{IllegalStateException}, so a state overrides only the moves it allows and returns the next state; \texttt{RejectedState} and \texttt{DeliveredState} override none, so they are final. \texttt{allowedActions()} lists the moves as a \texttt{Set<DonationAction>}. The status stays stored by name in \texttt{donations.status\_id}, so \texttt{DonationService} holds no state field: on each move it gets the state with \texttt{DonationStates.forStatus(statusName)}, applies the move, saves the next state's \texttt{statusName()}, keeps the rejection reason and fires the donation event (Observer). The coordinator screen enables only the buttons whose action is in the selected donation's \texttt{allowedActions()} (DON-5, DON-11). Two rules depend on more than the status, so \texttt{DonationService} checks them itself: a money donation finishes at Approved, and food becomes Picked up only when \texttt{VolunteerRepository.isPickupComplete} finds a completed pickup task.
 
-\textbf{Second use: volunteer assignments.} State = \texttt{AssignmentState}; ConcreteStates = \texttt{AssignedState}, \texttt{InProgressState} and \texttt{CompleteState}; Context = \texttt{VolunteerService}. \texttt{start()} and \texttt{complete()} are refused by default in the same way, and \texttt{AssignmentStates.forStatus(status)} turns the stored \texttt{AssignmentStatus} into its state (Figure~\ref{fig:assignment-lifecycle}, VOL-2).
+\textbf{Second use: volunteer assignments.} State = \texttt{AssignmentState}; ConcreteStates = \texttt{AssignedState}, \texttt{InProgressState} and \texttt{CompleteState}; Context = \texttt{VolunteerService}. \texttt{start()} and \texttt{complete()} are refused by default in the same way, and \texttt{AssignmentStates.forStatus(status)} turns the stored \texttt{AssignmentStatus} into its state (Figure~\ref{fig:assignment-lifecycle}, VOL-2). \texttt{VolunteerService} also refuses to assign or start a delivery before the pickup is complete.
 
 \textbf{Problem solved:} in Phase 1, \texttt{DonationService.changeStatus} compared a \texttt{from} and a \texttt{to} status string for every move, and the coordinator screen repeated the same rules to enable its buttons. Now the rules for each status live in one class, the service and the screen ask the state instead of repeating them, and a new status is a new state class rather than a change to every check.
 \end{sloppypar}
@@ -687,14 +689,14 @@ The two outside services do not look alike. The bank wants a card token, not a c
 \begin{sloppypar}
 \textbf{Roles.} Facades = \texttt{DonationFacade} and \texttt{EventFacade}. Subsystem classes = \texttt{DonationOperations} (the donation proxy), \texttt{PaymentService} and \texttt{ReceiptService} behind \texttt{DonationFacade}; \texttt{EventService} and \texttt{NotificationService} behind \texttt{EventFacade}. Clients = \texttt{SubmitDonationController} (New donation), \texttt{EventsController} (coordinator) and \texttt{MyEventsController} (donors and volunteers) (Figure~\ref{fig:facade}).
 
-\texttt{DonationFacade.donateMoney(caller, amount, details)} creates the money donation through \texttt{DonationOperations} and pays it through \texttt{PaymentService}, and returns the payment, successful or not. A declined payment leaves the donation submitted with an unsuccessful payment row, so no donation is ever marked paid by mistake; the donor gets the receipt when the coordinator accepts the donation. \texttt{donateFood} passes a food donation on, so the New donation screen uses one class for both kinds. \texttt{EventFacade.registerAndSendTicket} registers the user and sends the ticket; \texttt{cancelAndNotify} cancels an event and tells everyone registered; \texttt{sendReminders} sends a reminder to each registered user and returns how many were sent. The messages go through \texttt{NotificationService}, in each user's preferred channel (EVT-3, EVT-4, COM-3).
+\texttt{DonationFacade.donateMoney(caller, amount, details)} creates the money donation through \texttt{DonationOperations} and pays it through \texttt{PaymentService}, and returns the payment, successful or not. A declined payment leaves the donation submitted with an unsuccessful payment row, so no donation is ever marked paid by mistake; the donor gets the receipt when the coordinator accepts the donation. \texttt{retryMoneyPayment} pays for that same donation again with corrected details, so a retry never creates a second donation. \texttt{donateFood} passes a food donation on, so the New donation screen uses one class for both kinds. \texttt{EventFacade.registerAndSendTicket} registers the user and sends the ticket; \texttt{cancelAndNotify} cancels an event and tells everyone registered; \texttt{sendReminders} sends a reminder to each registered user and returns how many were sent. The messages go through \texttt{NotificationService}, in each user's preferred channel (EVT-3, EVT-4, COM-3).
 
 \textbf{Problem solved:} giving money, registering for an event or cancelling one each takes several subsystem calls in a fixed order. Without the facades every screen would repeat that order and know about payments and messages. Now each screen makes one call, the order is written once, and the rules stay in the services behind the facade (NFR-2, NFR-3).
 \end{sloppypar}
 
 \begin{figure}[H]
   \centering
-  \diagram[width=\textwidth]{16-facade.pdf}
+  \diagram[width=\textwidth]{16-facade.png}
   \caption{Facade: one call for donating and for event actions}\label{fig:facade}
 \end{figure}
 
@@ -818,14 +820,14 @@ Totals: 35 requirements, all implemented: 15 in Phase 1, 14 in Phase 2, and COM-
   DON-2  & Step 1 chooses food or money; step 2 shows four food-type tiles. \texttt{DonationFactory} creates the right type (Factory Method). & New donation \\
   DON-3  & Food name, quantity and unit, category, storage, expiry, pickup day and time window, pickup address (profile address when left empty). & New donation \\
   DON-4  & Four option cards with their bonus; the summary shows the new priority live. Decorators wrap the donation. & New donation \\
-  DON-5  & Approve, Reject (with a reason), Mark picked up, Mark delivered, each run as a command; only the moves the donation's state allows are enabled (State, Command). & Donations (coordinator) \\
+  DON-5  & Approve, Reject (with a reason), Mark picked up, Mark delivered, each run as a command; only the moves the donation's state allows are enabled (State, Command). \texttt{DonationService} also needs a completed pickup task before Picked up. & Donations (coordinator) \\
   DON-6  & Observers notify the coordinator, volunteers and donor through \texttt{NotificationService}. & Inbox, My emails \& SMS \\
   DON-7  & Add, view, rename and delete food categories and storage types as commands through \texttt{LookupService}, with undo. A row used by a donation cannot be deleted. & Lookup tables \\
-  DON-8  & Sidebar panel: New donation, My donations (progress tracker), Inbox, My emails \& SMS, Profile. & Donor panel \\
-  DON-9  & Quick amounts or a custom amount; created and paid in one call to \texttt{DonationFacade} (Facade). & New donation \\
+  DON-8  & Sidebar panel: New donation, My donations (Food and Money tabs with a progress tracker), Events, Inbox, My emails \& SMS, Profile. & Donor panel \\
+  DON-9  & Quick amounts or a custom amount; created and paid in one call to \texttt{DonationFacade}; a declined payment is retried with \texttt{retryMoneyPayment} (Facade). & New donation \\
   DON-10 & Receipt for accepted donations and a yearly summary from \texttt{ReceiptService}, written out by \texttt{DonationReceiptDocument} and \texttt{AnnualTaxSummaryDocument} (Template Method), shown in a pop-up and sent to the donor. & My donations, Donations \\
   DON-11 & Summary cards, search and status filter, list sorted by priority, urgent rows marked. & Donations (coordinator) \\
-  COM-1  & \texttt{InAppNotification}, \texttt{EmailNotification} and \texttt{SmsNotification} (Strategy). Email and SMS are written to log files. & Inbox, My emails \& SMS \\
+  COM-1  & \texttt{InAppNotification}, \texttt{EmailNotification} and \texttt{SmsNotification} (Strategy). Email and SMS are written to log files; in-app messages are saved in \texttt{inbox\_messages}. & Inbox, My emails \& SMS \\
   COM-2  & The recipient's current channel is used for each message; changing it in Profile affects the next message. & Profile \\
   COM-3  & Donation events, event tickets, reminders and cancellations (\texttt{EventFacade}) and volunteer assignments (\texttt{VolunteerService}) all send through \texttt{NotificationService}. & Inbox, My emails \& SMS \\
   COM-4  & Each user sees only the messages sent to their own email address or phone number. & My emails \& SMS \\
@@ -834,16 +836,16 @@ Totals: 35 requirements, all implemented: 15 in Phase 1, 14 in Phase 2, and COM-
   BEN-2  & Name, type, address, contact, family size, needs and priority level; listed highest priority first (\texttt{BeneficiaryService}). & Beneficiaries \\
   BEN-3  & Give out part or all of a delivered food donation to a beneficiary; history per beneficiary. & Beneficiaries \\
   BEN-4  & Impact report for two dates, written out by \texttt{ImpactReportDocument} (Template Method). & Beneficiaries \\
-  VOL-1  & Skills (driver, cook, packer, general) and availability kept in \texttt{volunteer\_profiles}. & Skills \& availability \\
-  VOL-2  & Assign a pickup or delivery; the volunteer starts and completes it (State on \texttt{AssignmentState}); the volunteer is notified. & Volunteers, My tasks \\
+  VOL-1  & Skills (driver, cook, packer, general) and availability kept in \texttt{volunteer\_profiles}. Sign-up through \texttt{AuthService.registerVolunteer}, with the contact rules in \texttt{ContactRules}. & Register as a volunteer, Skills \& availability \\
+  VOL-2  & Assign a pickup or delivery; the volunteer starts and completes it (State on \texttt{AssignmentState}); the volunteer is notified. \texttt{VolunteerRepository.saveAssignment} refuses a second pickup or delivery, and \texttt{VolunteerService} refuses a delivery before the pickup is complete. & Volunteers, My tasks \\
   VOL-3  & Hours logged by the volunteer; the total and the certificate from \texttt{VolunteerCertificateDocument} (Template Method). & Hours \& certificate \\
   VOL-4  & \texttt{VolunteerService.suggestVolunteers} keeps the volunteers qualified for the task and lists them by how well their availability fits the pickup window. & Volunteers \\
   EVT-1  & Create, edit and cancel events (\texttt{EventService}). & Events (coordinator) \\
   EVT-2  & Register (full events are refused) and mark attendance. & Events \\
   EVT-3  & \texttt{EventFacade.sendReminders} messages every registered user (Facade). & Events (coordinator) \\
   EVT-4  & Each registration gets a unique ticket number, sent by \texttt{EventFacade.registerAndSendTicket}. & Events \\
-  PAY-1  & Card or check through \texttt{PaymentService} and the two payment adapters (Adapter); every attempt is saved and the total received is shown. & New donation, Payments \\
-  ADM-1  & User management, audit log from \texttt{CommandInvoker.history()}, password change; all admin calls go through \texttt{AdminServiceProxy} (Proxy). & Users, Audit log, Profile \\
+  PAY-1  & Card or check through \texttt{PaymentService} and the two payment adapters (Adapter); every attempt is saved, a paid donation cannot be paid twice, and the total received is shown. & New donation, Payments \\
+  ADM-1  & User management with checked contact details (\texttt{ContactRules}), audit log from \texttt{CommandInvoker.history()}, password change; all admin calls go through \texttt{AdminServiceProxy} (Proxy). & Users, Audit log, Profile \\
   \bottomrule
 \end{longtable}
 

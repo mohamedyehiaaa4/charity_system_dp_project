@@ -131,12 +131,14 @@ What Phase 1 delivered:
 What Phase 2 added:
 \begin{itemize}[nosep]
   \item \textbf{Beneficiaries:} individuals, families and institutions with a priority level; giving out delivered food; each beneficiary's history; an impact report for any period.
-  \item \textbf{Volunteers:} volunteer accounts with skills and availability; the coordinator assigns pickups and deliveries and the app suggests the volunteers who fit; volunteers start and finish their tasks, log hours and get a certificate.
+  \item \textbf{Volunteers:} volunteers sign up from the sign-in page (or the admin adds them) and set their skills and availability; the coordinator assigns one pickup and one delivery per food donation, and the app suggests the volunteers who fit; volunteers start and finish their tasks, log hours and get a certificate.
   \item \textbf{Events:} the coordinator creates, edits and cancels events and sends reminders; donors and volunteers register and get a ticket number; attendance is tracked.
-  \item \textbf{Payment:} money donations are paid by card or by check, and the coordinator sees every payment, declined ones included.
-  \item \textbf{Admin:} user and role management, deactivating accounts, and an audit log of everything the coordinator does.
+  \item \textbf{Payment:} money donations are paid by card or by check, and the coordinator sees every payment, declined ones included. After a decline the donor can try again without creating a second donation.
+  \item \textbf{Admin:} user and role management, deactivating accounts, and an audit log of the donation decisions and lookup table changes. Every account the admin saves needs a valid email, an Egyptian mobile number and an address.
   \item \textbf{Passwords:} sign-in now needs a password, stored as a salted hash, and every user can change theirs.
   \item \textbf{Undo} for changes to the lookup tables.
+  \item \textbf{A saved inbox:} in-app messages are now stored in the database, so they are still there after a restart.
+  \item \textbf{My donations} split into Food and Money tabs, because money stops at approval while food goes on to pickup and delivery.
 \end{itemize}
 
 % ================================================================ 2
@@ -270,7 +272,7 @@ The near-expiry warning is fired by a small \texttt{ExpiryScheduler} that runs t
 
 \textbf{Why Strategy.} Each channel is a separate strategy class behind one \texttt{NotificationStrategy} interface:
 \begin{itemize}[nosep]
-  \item \texttt{InAppNotification} puts the message in the user's inbox inside the app;
+  \item \texttt{InAppNotification} puts the message in the user's inbox inside the app, which is saved in the database;
   \item \texttt{EmailNotification} writes it to the email log;
   \item \texttt{SmsNotification} writes it to the SMS log.
 \end{itemize}
@@ -293,7 +295,7 @@ This is also where the patterns connect: the observers decide who needs to hear 
 
 \textbf{How it is split now.}
 \begin{itemize}
-  \item \textbf{Model:} everything that runs without the GUI. That's the domain objects (\texttt{model}), the business logic (\texttt{service}), the database code (\texttt{persistence}) and the notification channels (\texttt{notification}). None of these packages imports JavaFX, which is also why all our tests run without opening a window.
+  \item \textbf{Model:} everything that runs without the GUI. That's the domain objects (\texttt{model}), the business logic (\texttt{service}), the database code (\texttt{persistence}) and the notification channels (\texttt{notification}). None of these packages imports JavaFX, which is also why the logic can be tested without opening a window.
   \item \textbf{View:} one FXML file per screen, the stylesheet, and a few view helpers (in the \texttt{view} package).
   \item \textbf{Controller:} one controller per screen, plus the class that switches between screens and the one that remembers who is signed in.
 \end{itemize}
@@ -353,6 +355,8 @@ public class SubmittedState implements DonationState {
 \end{lstlisting}
 
 The status is still stored by name in the database, so the service doesn't keep a state object around. It looks the state up from the saved status with \texttt{DonationStates.forStatus}, applies the move and saves the new name. The coordinator screen asks the same state for \texttt{allowedActions()} to enable its buttons. Later we used the pattern a second time for volunteer assignments (Assigned, In progress, Complete).
+
+Two rules need more than the current status, so they stay in the services. A money donation finishes at approval, because there is nothing to pick up. Food can be marked picked up only after a volunteer has completed the pickup task, and the delivery can't be assigned before that either.
 
 \begin{landscape}
 \begin{figure}[p]
@@ -468,11 +472,11 @@ public Payment donateMoney(User caller, BigDecimal amount, PaymentDetails detail
 }
 \end{lstlisting}
 
-If the payment is declined, the donation stays submitted with an unsuccessful payment, so nothing is ever marked as paid by mistake; the coordinator sees the decline on the Payments screen. The New donation screen also sends food donations through \texttt{donateFood}, so it talks to one class for both kinds.
+If the payment is declined, the donation stays submitted with an unsuccessful payment, so nothing is ever marked as paid by mistake; the coordinator sees the decline on the Payments screen. When the donor corrects the details and tries again, \texttt{retryMoneyPayment} pays for that same donation instead of creating a new one. The New donation screen also sends food donations through \texttt{donateFood}, so it talks to one class for both kinds.
 
 \begin{figure}[H]
   \centering
-  \diagram[width=\textwidth]{16-facade.pdf}
+  \diagram[width=\textwidth]{16-facade.png}
   \caption{Facade in our code}
 \end{figure}
 
@@ -491,6 +495,8 @@ One class, \texttt{AppContext}, builds every object once when the app starts and
   \item The coordinator approves the donation. The screen runs an \texttt{ApproveDonationCommand}, which is logged for the admin (\textbf{Command}). The donation's current state says whether approving is allowed and what comes next (\textbf{State}).
   \item The approval fires another event; the receipt observer sends the receipt, written out by \texttt{DonationReceiptDocument} (\textbf{Template Method}).
 \end{enumerate}
+
+A food donation skips the payment and goes further after approval. The coordinator assigns a pickup, the volunteer starts and completes it, and only then can the donation be marked picked up and its delivery assigned. The donor is told about each status change in the same way (\textbf{Observer} and \textbf{Strategy}).
 
 The whole-system class diagram is split into eight pages, shown on the landscape pages that follow.
 
@@ -572,9 +578,9 @@ The whole-system class diagram is split into eight pages, shown on the landscape
 % ================================================================ 4
 \section{Testing}
 
-Everyone wrote tests for their own part with JUnit 5, and used Mockito to fake the parts that weren't ready yet. Because almost every class gets its collaborators through the constructor, it was easy to swap in a mock or a test database. The repository tests run against a real SQLite file in a temporary folder, created fresh for each test from our schema and seed scripts.
+In Phase 1 everyone wrote tests for their own part with JUnit 5, and used Mockito to fake the parts that weren't ready yet. Because almost every class gets its collaborators through the constructor, it was easy to swap in a mock or a test database. The repository tests ran against a real SQLite file in a temporary folder, created fresh for each test from our schema and seed scripts.
 
-We ended Phase 1 with 149 test methods in 18 test classes, covering the factory, the decorators, the repositories, the services, the observers, the notification channels and the settings file. All of them pass with \texttt{mvn test}.
+We ended Phase 1 with 149 test methods in 18 test classes, covering the factory, the decorators, the repositories, the services, the observers, the notification channels and the settings file. We removed the test suite from the project at the start of Phase 2, so the final code does not include it and \texttt{mvn test} has nothing to run.
 
 In Phase 2 each person checked their module in the running app before merging it into \texttt{main}, signing in with each role the module touches. Because six branches came together near the end, we also rebuilt the app after every merge, to catch the places where two people had changed the same start-up or wiring code.
 
