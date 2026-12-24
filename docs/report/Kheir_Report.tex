@@ -369,13 +369,63 @@ The whole-system class diagram is split into six pages, shown on the landscape p
 \end{landscape}
 
 % ================================================================ 4
+\section{Phase 2: Facade and Events}\label{sec:phase2}
+
+% ---------------------------------------------------------------- Facade
+\subsection{Facade: one call for each screen}
+
+\textbf{The problem.} Some buttons in the app need more than one service. Donating money means creating the donation and then paying for it. Registering for an event means saving the registration and then sending the ticket. If each controller made these calls itself, every screen would have to know which services to use and in what order, and a forgotten step would mean a ticket that is never sent.
+
+\textbf{Why Facade.} A facade gives the screen one simple method and keeps the order of the calls in one place. We have two:
+\begin{itemize}[nosep]
+  \item \texttt{DonationFacade} sits in front of \texttt{DonationOperations} and \texttt{PaymentService}. \texttt{donateMoney()} submits the donation, pays for it and returns the payment.
+  \item \texttt{EventFacade} sits in front of \texttt{EventService} and \texttt{NotificationService}. It has \texttt{registerAndSendTicket()}, \texttt{cancelAndNotify()} and \texttt{sendReminders()}.
+\end{itemize}
+
+\begin{lstlisting}
+public EventRegistration registerAndSendTicket(User caller, long eventId) {
+    EventRegistration registration = events.register(caller, eventId);
+    // ... build the subject and the message ...
+    notifications.notifyByPreference(caller.toRecipient(), subject, message);
+    return registration;
+}
+\end{lstlisting}
+
+The facades contain no business rules. Whether an event is full is still decided by \texttt{EventService}, and whether a payment is valid is still decided by \texttt{PaymentService}. The facade only calls them in the right order.
+
+There were two details we had to decide. First, if a payment is declined, the donation stays submitted with an unsuccessful payment next to it, so the coordinator can see what happened. Second, \texttt{donateMoney()} does not send the receipt. The donor gets it when the coordinator accepts the donation, and \texttt{ReceiptObserver} already does that.
+
+\begin{figure}[H]
+  \centering
+  \diagram[width=\textwidth]{16-facade.png}
+  \caption{Facade in our code}
+\end{figure}
+
+% ---------------------------------------------------------------- Events
+\subsection{The Events module}
+
+\textbf{What it does.} The coordinator creates, edits and cancels events such as food drives and distribution days, sees who registered, marks attendance and sends reminders. Donors and volunteers see the upcoming events, register for them and keep a list of their tickets.
+
+\textbf{How it is split.} \texttt{EventRepository} saves the events and registrations, \texttt{EventService} holds the rules, and \texttt{EventFacade} adds the messages. The two screens, \texttt{EventsController} and \texttt{MyEventsController}, read from \texttt{EventService} directly, but every action that sends a message goes through the facade.
+
+\textbf{The rules.}
+\begin{itemize}[nosep]
+  \item Only a coordinator can create, edit or cancel events, mark attendance or send reminders.
+  \item Nobody can register for an event that is full, cancelled or already started, or register for the same event twice. A capacity of 0 means unlimited.
+  \item Every registration gets its own ticket number, such as \texttt{TKT-3-000034}. It includes the event's ID and the registration's ID, so no two tickets are the same.
+  \item A cancelled event can't be edited, and everyone registered for it is told.
+\end{itemize}
+
+The messages go through the same \texttt{NotificationService} as the donation messages, so tickets, reminders and cancellations arrive on each person's chosen channel (\textbf{Strategy}) without any new notification code.
+
+% ================================================================ 5
 \section{Testing}
 
 Everyone wrote tests for their own part with JUnit 5, and used Mockito to fake the parts that weren't ready yet. Because almost every class gets its collaborators through the constructor, it was easy to swap in a mock or a test database. The repository tests run against a real SQLite file in a temporary folder, created fresh for each test from our schema and seed scripts.
 
 We ended Phase 1 with 149 test methods in 18 test classes, covering the factory, the decorators, the repositories, the services, the observers, the notification channels and the settings file. All of them pass with \texttt{mvn test}.
 
-% ================================================================ 5
+% ================================================================ 6
 \section{Challenges and What We Learned}
 
 \begin{itemize}
@@ -387,9 +437,9 @@ We ended Phase 1 with 149 test methods in 18 test classes, covering the factory,
   \item \textbf{Following MVC strictly is harder than it looks.} Even after building with MVC in mind, a review found controllers skipping the service layer. Checking which package imports which turned out to be a quick way to catch that.
 \end{itemize}
 
-% ================================================================ 6
+% ================================================================ 7
 \section{What's Next}
 
-In Phase 2 we will add the Beneficiary, Volunteer and Event Management modules, the Payment module for money donations, the Admin pages for managing users and roles, and passwords for sign-in. We will also apply the Phase 2 design patterns as we cover them in the lectures. Because the Phase 1 code is already split into clear layers, and new reactions and channels can be added without editing existing classes, we expect most of Phase 2 to plug into what we have instead of rewriting it.
+The Event Management module and the Facade pattern are already in place (Section~\ref{sec:phase2}). In Phase 2 we will also add the Beneficiary and Volunteer Management modules, the Payment module for money donations, the Admin pages for managing users and roles, and passwords for sign-in. We will also apply the Phase 2 design patterns as we cover them in the lectures. Because the Phase 1 code is already split into clear layers, and new reactions and channels can be added without editing existing classes, we expect most of Phase 2 to plug into what we have instead of rewriting it.
 
 \end{document}
