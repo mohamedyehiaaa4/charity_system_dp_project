@@ -8,6 +8,7 @@ import com.fooddonation.model.donation.FoodDonation;
 import com.fooddonation.model.lookup.DonationStatus;
 import com.fooddonation.model.user.Volunteer;
 import com.fooddonation.model.volunteer.Assignment;
+import com.fooddonation.model.volunteer.AssignmentStatus;
 import com.fooddonation.model.volunteer.TaskType;
 import com.fooddonation.view.Controls;
 import com.fooddonation.view.Formats;
@@ -70,12 +71,27 @@ public class VolunteerAssignmentsController implements Refreshable {
             table.getItems().setAll(volunteers.getAllAssignments(session.getUser()));
             donation.getItems().setAll(donations.getAllDonations(session.getUser()).stream()
                     .filter(d -> d.getBaseDonation() instanceof FoodDonation)
-                    .filter(d -> DonationStatus.APPROVED.equals(Formats.status(d))
-                            || task.getValue() == TaskType.DELIVERY && DonationStatus.PICKED_UP.equals(Formats.status(d)))
+                    .filter(d -> task.getValue() == TaskType.DELIVERY ? readyForDelivery(d)
+                            : DonationStatus.APPROVED.equals(Formats.status(d)))
+                    .filter(d -> !assigned(d, task.getValue()))
                     .toList());
         } catch (IllegalStateException | SecurityException e) {
             Controls.error(message, e);
         }
+    }
+
+    /** One pickup and one delivery per donation, so a donation leaves the list once its task is given out. */
+    private boolean assigned(Donation item, TaskType type) {
+        return table.getItems().stream()
+                .anyMatch(a -> a.getDonation().getId() == item.getId() && a.getTask() == type);
+    }
+
+    /** Picked up already, or approved with its pickup task completed by a volunteer. */
+    private boolean readyForDelivery(Donation item) {
+        return DonationStatus.PICKED_UP.equals(Formats.status(item))
+                || DonationStatus.APPROVED.equals(Formats.status(item)) && table.getItems().stream()
+                .anyMatch(a -> a.getDonation().getId() == item.getId() && a.getTask() == TaskType.PICKUP
+                        && a.getStatus() == AssignmentStatus.COMPLETE);
     }
 
     private void suggest() {
@@ -116,6 +132,7 @@ public class VolunteerAssignmentsController implements Refreshable {
             table.getItems().add(0, saved);
             table.scrollTo(0);
             donation.setValue(null);
+            donation.getItems().removeIf(d -> d.getId() == saved.getDonation().getId());
             Controls.ok(message, "Assigned to " + saved.getVolunteer().getName() + ".");
         } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
             Controls.error(message, e);

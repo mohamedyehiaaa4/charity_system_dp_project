@@ -20,6 +20,7 @@ import com.fooddonation.model.user.User;
 import com.fooddonation.persistence.DonationRepository;
 import com.fooddonation.persistence.LookupRepository;
 import com.fooddonation.persistence.UserRepository;
+import com.fooddonation.persistence.VolunteerRepository;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -40,6 +41,7 @@ public class DonationService implements DonationSubject, DonationOperations {
     private final DonationRepository donations;
     private final LookupRepository lookups;
     private final UserRepository users;
+    private final VolunteerRepository volunteers;
     private final Clock clock;
     private final Duration warningWindow;
     // donations already warned about in this program run, so each one is warned only once
@@ -48,18 +50,20 @@ public class DonationService implements DonationSubject, DonationOperations {
     private final List<DonationObserver> observers = new CopyOnWriteArrayList<>();
 
     public DonationService(DonationFactory factory, DonationRepository donations, LookupRepository lookups,
-                           UserRepository users, Clock clock) {
-        this(factory, donations, lookups, users, clock, Duration.ofHours(48));
+                           UserRepository users, VolunteerRepository volunteers, Clock clock) {
+        this(factory, donations, lookups, users, volunteers, clock, Duration.ofHours(48));
     }
 
     /** @param warningWindow how long before expiry a donation counts as near expiry */
     public DonationService(DonationFactory factory, DonationRepository donations, LookupRepository lookups,
-                           UserRepository users, Clock clock, Duration warningWindow) {
+                           UserRepository users, VolunteerRepository volunteers, Clock clock,
+                           Duration warningWindow) {
         this.warningWindow = warningWindow;
         this.factory = factory;
         this.donations = donations;
         this.lookups = lookups;
         this.users = users;
+        this.volunteers = volunteers;
         this.clock = clock;
     }
 
@@ -171,6 +175,10 @@ public class DonationService implements DonationSubject, DonationOperations {
             throw new IllegalStateException("Money donations finish at approval");
         }
         String to = move.apply(DonationStates.forStatus(donation.getStatus().getName())).statusName();
+        // food counts as picked up only when a volunteer has completed the pickup task
+        if (DonationStatus.PICKED_UP.equals(to) && !volunteers.isPickupComplete(id)) {
+            throw new IllegalStateException("A volunteer has to complete the pickup first");
+        }
         DonationStatus next = status(to);
         donations.updateStatus(id, next, reason);
         // the repository only updates the database, so keep our copy in step before telling anyone

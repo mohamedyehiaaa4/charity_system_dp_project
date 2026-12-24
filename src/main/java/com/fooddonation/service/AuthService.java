@@ -3,6 +3,7 @@ package com.fooddonation.service;
 import com.fooddonation.model.user.Donor;
 import com.fooddonation.model.user.DonorType;
 import com.fooddonation.model.user.User;
+import com.fooddonation.model.user.Volunteer;
 import com.fooddonation.notification.ChannelType;
 import com.fooddonation.persistence.UserRepository;
 
@@ -39,6 +40,27 @@ public class AuthService {
         Donor donor = (Donor) users.save(new Donor(name.trim(), cleanEmail, phone.trim(), address.trim(), type, channel));
         users.updatePasswordHash(donor.getId(), PasswordHasher.hash(password));
         return donor;
+    }
+
+    /** VOL-1: a volunteer signs up with the same details, and the same rules, as on the admin's Users page. */
+    public Volunteer registerVolunteer(String name, String email, String password, String phone, String address,
+                                       ChannelType channel) {
+        String cleanName = ContactRules.text(name, "Name");
+        String cleanEmail = ContactRules.email(email);
+        requirePassword(password);
+        String cleanPhone = ContactRules.phone(phone);
+        String cleanAddress = ContactRules.text(address, "Address");
+        if (channel == null) {
+            throw new IllegalArgumentException("Notification channel is required");
+        }
+        if (users.findByEmail(cleanEmail).isPresent()) {
+            throw new IllegalArgumentException("Email is already registered: " + cleanEmail);
+        }
+
+        Volunteer volunteer = (Volunteer) users.save(
+                new Volunteer(cleanName, cleanEmail, cleanPhone, cleanAddress, channel));
+        users.updatePasswordHash(volunteer.getId(), PasswordHasher.hash(password));
+        return volunteer;
     }
 
     public User login(String email, String password) {

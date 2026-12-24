@@ -9,14 +9,10 @@ import java.util.Map;
 public class AdminPanelController extends PanelController {
     @FXML private Tab usersTab;
     @FXML private Tab auditTab;
-    @FXML private Tab inboxTab;
-    @FXML private Tab logTab;
     @FXML private Tab profileTab;
 
     @FXML private UserManagementController usersController;
     @FXML private AuditLogController auditController;
-    @FXML private InboxController inboxController;
-    @FXML private MessageLogController logController;
     @FXML private ProfileController profileController;
 
     public AdminPanelController(Session session, Navigator navigator) {
@@ -25,6 +21,6 @@ public class AdminPanelController extends PanelController {
 
     @Override
     protected Map<Tab, Refreshable> tabControllers() {
-        return Map.of(usersTab, usersController, auditTab, auditController, inboxTab, inboxController, logTab, logController, profileTab, profileController);
+        return Map.of(usersTab, usersController, auditTab, auditController, profileTab, profileController);
     }
 }

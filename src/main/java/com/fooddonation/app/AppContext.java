@@ -109,14 +109,14 @@ public class AppContext implements AutoCloseable {
                 ChannelType.EMAIL, new EmailNotification(config.emailLog(), clock),
                 ChannelType.SMS, new SmsNotification(config.smsLog(), clock)));
 
-        donationService = new DonationService(factory, donations, lookups, users,
+        VolunteerRepository volunteerRepository = new VolunteerRepository(db, users, donations);
+        donationService = new DonationService(factory, donations, lookups, users, volunteerRepository,
                 clock, config.expiryWarningWindow());
         receipts = new ReceiptService(donations, clock);
         lookupService = new LookupService(lookups);
         // observers are attached once, here
         donationService.attach(new CoordinatorNotificationObserver(notifications, users, config.coordinatorEmail()));
         donationService.attach(new DonorNotificationObserver(notifications));
-        VolunteerRepository volunteerRepository = new VolunteerRepository(db, users, donations);
         donationService.attach(new VolunteerNotificationObserver(notifications, volunteerRepository));
         donationService.attach(new ReceiptObserver(receipts, notifications));
 
