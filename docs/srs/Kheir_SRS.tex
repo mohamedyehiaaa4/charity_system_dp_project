@@ -529,7 +529,7 @@ Each lookup row has an \texttt{is\_system} flag; protected rows cannot be rename
 \end{tabularx}
 
 \subsection{Class Diagrams}
-One diagram per pattern follows, each with the pattern's roles mapped to our classes. The whole-system class diagram is split into eight pages at the end of this section (Figure~\ref{fig:overview}). All diagrams use the same legend. Every class they show now exists in the code; the last two pages of the whole-system diagram bring the Phase 2 pattern classes together.
+One diagram per pattern follows, each with the pattern's roles mapped to our classes. The whole-system class diagram is split into eight pages at the end of this section (Figure~\ref{fig:overview}). All diagrams use the same legend. Every class they show now exists in the code; the last two pages of the whole-system diagram bring the Phase 2 pattern classes together. Each page is drawn around one part of the system and connects its classes with lines; a class that belongs to another page is drawn as a reference box inside a frame named after its package and the page where it is described in full (for example ``model.donation (page 9c)).
 
 \begin{figure}[H]
   \centering
@@ -736,17 +736,17 @@ The two outside services do not look alike. The bank wants a card token, not a c
 \end{figure}
 \begin{figure}[p]\ContinuedFloat
   \centering
-  \overviewpage{9f}{Phase 2 modules}
+  \overviewpage{9f}{Phase 2 modules and the classes they share}
   \caption{Whole-system class diagram (continued)}
 \end{figure}
 \begin{figure}[p]\ContinuedFloat
   \centering
-  \overviewpage{9g}{Phase 2 patterns: Proxy, Facade, Adapter and Template Method}
+  \overviewpage{9g}{Phase 2 patterns: Command, Facade, Proxy and Adapter}
   \caption{Whole-system class diagram (continued)}
 \end{figure}
 \begin{figure}[p]\ContinuedFloat
   \centering
-  \overviewpage{9h}{Phase 2 patterns: Command and State}
+  \overviewpage{9h}{Phase 2 patterns: State and Template Method}
   \caption{Whole-system class diagram (continued)}
 \end{figure}
 \end{landscape}

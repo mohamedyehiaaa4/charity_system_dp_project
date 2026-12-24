@@ -498,7 +498,7 @@ One class, \texttt{AppContext}, builds every object once when the app starts and
 
 A food donation skips the payment and goes further after approval. The coordinator assigns a pickup, the volunteer starts and completes it, and only then can the donation be marked picked up and its delivery assigned. The donor is told about each status change in the same way (\textbf{Observer} and \textbf{Strategy}).
 
-The whole-system class diagram is split into eight pages, shown on the landscape pages that follow.
+The whole-system class diagram is split into eight pages, shown on the landscape pages that follow. One page with every class would be unreadable, so each page covers one part of the system and connects its classes with lines. Where a page needs a class that another page describes, it shows that class as a reference box inside a frame named after its package and that page, for example ``model.donation (page 9c). Page 9a shows how all the packages depend on each other.
 
 \begin{landscape}
 \begin{figure}[p]
@@ -551,7 +551,7 @@ The whole-system class diagram is split into eight pages, shown on the landscape
   \begin{subfigure}{\linewidth}
     \centering
     \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9f.pdf}
-    \caption{Phase 2 modules}
+    \caption{Phase 2 modules and the classes they share}
   \end{subfigure}
   \caption{Whole-system class diagram (continued)}
 \end{figure}
@@ -560,7 +560,7 @@ The whole-system class diagram is split into eight pages, shown on the landscape
   \begin{subfigure}{\linewidth}
     \centering
     \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9g.pdf}
-    \caption{Phase 2 patterns: Proxy, Facade, Adapter and Template Method}
+    \caption{Phase 2 patterns: Command, Facade, Proxy and Adapter}
   \end{subfigure}
   \caption{Whole-system class diagram (continued)}
 \end{figure}
@@ -569,7 +569,7 @@ The whole-system class diagram is split into eight pages, shown on the landscape
   \begin{subfigure}{\linewidth}
     \centering
     \diagram[width=\linewidth,height=0.8\textheight,keepaspectratio]{00-overview-9h.pdf}
-    \caption{Phase 2 patterns: Command and State}
+    \caption{Phase 2 patterns: State and Template Method}
   \end{subfigure}
   \caption{Whole-system class diagram (continued)}
 \end{figure}
