@@ -44,7 +44,7 @@
 
     <Label fx:id="message" wrapText="true" styleClass="message"/>
 
-    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+    <TabPane styleClass="donation-tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
         <Tab text="Food">
             <ScrollPane fitToWidth="true" styleClass="plain-scroll">
                 <VBox fx:id="foodList" spacing="10"/>
