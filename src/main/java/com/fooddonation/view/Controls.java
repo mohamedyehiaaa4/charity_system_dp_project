@@ -88,6 +88,15 @@ public final class Controls {
         alert.showAndWait();
     }
 
+    /** Shows a short message in a small pop-up with an OK button. */
+    public static void info(Node owner, String title, String text) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK);
+        alert.setTitle(title);
+        alert.setHeaderText(title);
+        styleLike(alert, owner);
+        alert.showAndWait();
+    }
+
     /** Asks for one line of text; empty when the user cancels. */
     public static Optional<String> ask(Node owner, String title, String question, String prompt) {
         TextInputDialog dialog = new TextInputDialog();

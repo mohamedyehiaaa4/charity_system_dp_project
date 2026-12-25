@@ -296,7 +296,7 @@ public class SubmitDonationController implements Refreshable {
                 throw new IllegalStateException("Payment declined: " + payment.getMessage());
             }
             pendingPayment = null;
-            Controls.showDocument(submitButton, "Payment received",
+            Controls.info(submitButton, "Payment received",
                     "Thank you! Your payment of " + amount.toPlainString() + " went through.\n\n"
                             + "Reference: " + payment.getReference() + "\n"
                             + "You get a receipt once the coordinator accepts the donation.");
